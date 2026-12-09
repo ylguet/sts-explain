@@ -1,0 +1,41 @@
+# Day 2: neural models M1 (bi-encoder) and M2 (cross-encoder).
+# Run with:  python -m src.training --config configs/neural.yaml
+base: configs/config.yaml
+
+train_on: stsb            # train on STS-B train, select the best epoch on STS-B validation
+eval_on:
+  - [stsb, validation]
+  - [stsb, test]
+  - [sick, test]
+  - [paws, test]
+
+# Include the best day-1 baselines in the significance tests (run baseline.yaml first).
+compare_with:
+  - results/baseline/predictions/tfidf.parquet
+  - results/baseline/predictions/glove_sif.parquet
+
+train: &train             # shared hyperparameters (Reimers & Gurevych, 2019 defaults)
+  epochs: 4
+  batch_size: 16
+  lr: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  patience: 2
+
+models:
+  # M1a: bi-encoder from a plain pretrained language model (same backbone as M2).
+  - name: bi_distilroberta
+    type: bi_encoder
+    params: {encoder: distilroberta-base, pooling: mean, max_length: 128}
+    train: *train
+  # M1b: bi-encoder from a model already trained on 1B sentence pairs (small: used in the demo).
+  - name: bi_minilm
+    type: bi_encoder
+    params: {encoder: sentence-transformers/all-MiniLM-L6-v2, pooling: mean, max_length: 128}
+    train: *train
+  # M2: cross-encoder, same backbone as M1a so the comparison isolates the architecture.
+  - name: cross_distilroberta
+    type: cross_encoder
+    params: {encoder: distilroberta-base, max_length: 256, dropout: 0.1}
+    train: *train
