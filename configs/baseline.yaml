@@ -1,0 +1,36 @@
+# Day 1: non-neural baselines (B0, B1).
+# Run with:  python -m src.training --config configs/baseline.yaml
+base: configs/config.yaml
+
+train_on: stsb            # fit TF-IDF / word frequencies / calibration on STS-B train
+eval_on:                  # (dataset, split) pairs to evaluate
+  - [stsb, validation]
+  - [stsb, test]
+  - [sick, test]          # cross-dataset generalisation
+  - [paws, test]          # adversarial word-order robustness (binary labels -> ROC-AUC)
+
+models:
+  - name: jaccard
+    type: jaccard
+    calibrate: true       # linear map raw similarity -> 0..5, fitted on train
+  - name: tfidf
+    type: tfidf
+    calibrate: true
+    params:
+      ngram_range: [1, 2]
+      sublinear_tf: true
+  - name: glove_avg
+    type: glove
+    calibrate: true
+    params:
+      vectors: glove-wiki-gigaword-300
+      weighting: none     # plain average
+      remove_pc: false
+  - name: glove_sif
+    type: glove
+    calibrate: true
+    params:
+      vectors: glove-wiki-gigaword-300
+      weighting: sif      # Arora et al. (2017): a / (a + p(w))
+      sif_a: 0.001
+      remove_pc: true     # remove first principal component

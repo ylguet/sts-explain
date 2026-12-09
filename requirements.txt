@@ -1,0 +1,32 @@
+# Core
+numpy>=1.26,<3
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+pyyaml>=6.0
+tqdm>=4.66
+
+# Data
+datasets>=2.19
+gensim>=4.3
+
+# Deep learning (used from day 2)
+torch>=2.2
+transformers>=4.40
+
+# Explainability (used from day 4)
+captum>=0.7
+lime>=0.2.0.1
+
+# NLP utilities (error analysis, phrase chunks)
+spacy>=3.7
+
+# Demo
+streamlit>=1.35
+plotly>=5.20
+
+# Dev
+pytest>=8.0
+jupyter>=1.0
+matplotlib>=3.8
+seaborn>=0.13

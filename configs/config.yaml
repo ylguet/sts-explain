@@ -1,0 +1,13 @@
+# Shared settings used by every experiment.
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  results_dir: results
+  models_dir: models/checkpoints
+
+evaluation:
+  n_bootstrap: 1000      # resamples for confidence intervals and paired tests
+  ci_level: 0.95
+  error_threshold: 1.0   # |pred - gold| above this counts as an error (error analysis)
