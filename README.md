@@ -1,10 +1,10 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 5 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 6 of 10.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
-> evaluated over 3 seeds; four post-hoc explanation methods are implemented and evaluated
-> for faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on
-> SICK and PAWS.
+> evaluated over 3 seeds; four post-hoc explanation methods are evaluated for
+> faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on SICK and
+> PAWS; ablations and the final, multiple-comparison-corrected significance tests are done.
 > Sections marked *(todo)* are filled in on later days.
 
 ## Overview
@@ -346,6 +346,86 @@ Observations (**RQ3**):
   separating the two classes. Training on STS-B alone does not teach word order. Training
   on PAWS, or adding position-aware alignment features, is left for future work.
 
+## Final significance tests
+
+```bash
+python -m src.report final-significance results/baseline results/final results/final_cross
+```
+
+Paired bootstrap tests (1,000 resamples) between the best baseline and the three final
+models (seed 42) on every test set: 18 comparisons, so p-values are **Holm-corrected**
+(a bootstrap p of 0 is counted as 1/1000). Full table: `results/significance_final.md`.
+
+| Comparison | STS-B test (r) | SICK test (r) | PAWS test (AUC) |
+|---|---|---|---|
+| Bi-encoder − GloVe SIF | +0.195\* | +0.154\* | +0.115\* |
+| Bi-encoder − cross-encoder | +0.004 | **+0.046\*** | +0.077\* |
+| Bi-encoder − M3 | +0.001 | +0.011\* | −0.051\* |
+| Cross-encoder − M3 | −0.003 | −0.035\* | **−0.129\*** |
+
+\* significant after Holm correction (adjusted p ≤ 0.018).
+
+On the in-domain test set the three neural models cannot be told apart. Out of domain the
+order is clear and significant: the bi-encoder transfers best to SICK, M3 is best on PAWS,
+and the cross-encoder is last on both.
+
+## Ablations
+
+```bash
+python -m src.training --config configs/ablation/ablation_a.yaml   # run both in parallel (~45 min)
+python -m src.training --config configs/ablation/ablation_b.yaml
+python -m src.report ablation results/ablation_a results/ablation_b
+python -m src.explain_eval --config configs/ablation/explain_ablation.yaml --only plausibility
+```
+
+Each run changes **one** component of the final model and is compared with the full model
+trained with the same seed (42). Δ = ablated − full; \* = significant paired bootstrap
+difference after Holm correction over the 24 tests. The last column checks M3's by-design
+explanation on the day-5 e-SNLI pairs (AUPRC; random = 0.261). Full tables:
+`results/ablation.md`, `results/explanations_ablation/evaluation.md`.
+
+| Ablation | STS-B test r (Δ) | SICK r (Δ) | PAWS AUC (Δ) | Explanation AUPRC |
+|---|---|---|---|---|
+| **Full M3** (IDF weights, learned τ, calibration, fine-tuned) | 0.858 | 0.827 | 0.651 | 0.610 |
+| Uniform word weights (no IDF) | 0.858 (+0.000) | 0.830 (+0.003\*) | 0.636 (−0.014\*) | 0.581 |
+| Learned word weights | 0.862 (+0.004) | 0.827 (+0.001) | 0.637 (−0.014\*) | 0.599 |
+| Hard alignment (τ = 0.01) | 0.857 (−0.001\*) | 0.827 (+0.000\*) | 0.659 (+0.008\*) | 0.610 |
+| Very soft alignment (τ = 0.5) | 0.839 (**−0.019\***) | 0.828 (+0.001) | 0.542 (**−0.108\***) | 0.612 |
+| No calibration (score = (P+R)/2) | 0.857 (−0.001) | 0.834 (+0.008\*) | 0.623 (−0.028\*) | 0.589 |
+| Frozen encoder (no fine-tuning) | 0.836 (**−0.022\***) | 0.797 (**−0.029\***) | 0.626 (−0.025\*) | 0.597 |
+| **Full bi-encoder** (mean pooling) | 0.860 | 0.838 | 0.600 | – |
+| First-token pooling | 0.838 (−0.022\*) | 0.832 (−0.005\*) | 0.640 (+0.041\*) | – |
+| Max pooling | 0.726 (**−0.133\***) | 0.652 (**−0.185\***) | 0.682 (+0.082\*) | – |
+
+Observations:
+- **Fine-tuning matters most.** With a frozen MiniLM (only τ and the calibration trained,
+  i.e. a calibrated BERTScore) M3 loses 0.02-0.03 everywhere. The alignment structure
+  alone does not make a good STS model.
+- **Sharp alignment is essential for word order.** A soft alignment (τ = 0.5), where each word
+  is compared with a blur of the other sentence, behaves like a sentence-level average.
+  PAWS AUC drops from 0.65 to 0.54 (near chance) and STS-B by 0.02. The learned τ settles
+  at 0.047 in all three seeds (start 0.05), and a hard maximum (τ = 0.01) gives almost the
+  same model.
+- **Statistical vs practical significance:** the τ = 0.01 run differs from the full model by
+  0.001 r, yet the difference is "significant". Both runs share seed, data order and
+  initialisation, so their predictions correlate at 0.9998, and the paired test detects
+  even negligible differences. We only interpret differences that are both significant
+  and larger than the seed spread (about 0.001-0.005, `results/seeds.md`).
+- **IDF weights and calibration are small but useful.** They cost nothing on STS-B, add
+  about 0.014-0.028 PAWS AUC, and make the explanation more plausible (AUPRC 0.610 vs 0.581
+  uniform and 0.589 uncalibrated; CIs overlap). Without calibration SICK improves slightly
+  (+0.008), because SICK's score distribution differs from STS-B's and the calibration
+  fitted on STS-B does not transfer perfectly.
+- **The explanation's plausibility barely depends on the components** (AUPRC 0.58-0.61 for
+  every variant, all far above random 0.26). It comes from the alignment structure itself:
+  any variant that scores a pair as a sum of word matches flags the unmatched words. Even
+  the soft-alignment model, useless on PAWS, still explains plausibly. **A plausible
+  explanation does not imply a robust model.**
+- **Pooling trades accuracy for word-order sensitivity.** Mean pooling (what MiniLM was
+  pre-trained with) is best on STS-B and SICK. First-token and especially max pooling are
+  much worse in-domain but better on PAWS (0.68 AUC for max). Pooling choices that keep
+  more token-specific signal notice reordering, at a large cost in calibration.
+
 ## Demo
 
 *(todo, day 8)*: `streamlit run app.py`
@@ -386,7 +466,7 @@ sts-explain/
 │   ├── explain.py           # occlusion, LIME, Integrated Gradients, attention, M3 truth
 │   ├── explain_plots.py     # word-importance and alignment-matrix figures
 │   ├── explain_eval.py      # faithfulness (ERASER) and plausibility (e-SNLI)
-│   └── report.py            # tuning, seeds, significance and robustness tables
+│   └── report.py            # tuning, seeds, significance, robustness and ablation tables
 ├── notebooks/
 │   ├── exploration.ipynb
 │   └── analysis.ipynb       # (day 7)
@@ -398,7 +478,8 @@ sts-explain/
 │   ├── final_cross.yaml     # tuned M2, 3 seeds
 │   ├── explain.yaml         # day-4 explanation experiment
 │   ├── explain_eval.yaml    # day-5 faithfulness and plausibility
-│   └── tuning/              # learning-rate grids (dev set only)
+│   ├── tuning/              # learning-rate grids (dev set only)
+│   └── ablation/            # day-6 ablations and their explanation check
 ├── results/                 # metrics, significance tables, figures
 ├── tests/                   # pytest unit tests
 ├── app.py                   # (day 8) Streamlit demo

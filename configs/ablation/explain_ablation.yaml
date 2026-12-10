@@ -1,0 +1,14 @@
+# Day 6: how each M3 component affects the plausibility of its by-design explanation
+# (same 200 e-SNLI pairs as day 5). Run after configs/ablation/ablation_{a,b}.yaml:
+#   python -m src.explain_eval --config configs/ablation/explain_ablation.yaml --only plausibility
+base: configs/explain_eval.yaml
+output: explanations_ablation        # -> results/explanations_ablation/
+methods: [alignment]
+models:
+  - {name: m3_minilm, checkpoint: models/checkpoints/m3_minilm-s42}
+  - {name: m3_uniform, checkpoint: models/checkpoints/m3_uniform}
+  - {name: m3_learned_w, checkpoint: models/checkpoints/m3_learned_w}
+  - {name: m3_hard_align, checkpoint: models/checkpoints/m3_hard_align}
+  - {name: m3_soft_align, checkpoint: models/checkpoints/m3_soft_align}
+  - {name: m3_no_calib, checkpoint: models/checkpoints/m3_no_calib}
+  - {name: m3_frozen, checkpoint: models/checkpoints/m3_frozen}

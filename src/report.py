@@ -14,6 +14,13 @@ Usage:
                     results by STS-B genre, SICK entailment label and PAWS label
                     (mean over seeds), e.g.
                     python -m src.report robustness results/baseline results/final results/final_cross
+``final-significance`` -> ``results/significance_final.md``: paired bootstrap tests between
+                    the final models on STS-B, SICK (Pearson) and PAWS (ROC-AUC), seed 42,
+                    Holm-corrected over all comparisons, e.g.
+                    python -m src.report final-significance results/baseline results/final results/final_cross
+``ablation``     -> ``results/ablation.md``: each ablated model against the full model
+                    it changes (seed 42), e.g.
+                    python -m src.report ablation results/ablation_a results/ablation_b
 """
 
 from __future__ import annotations
@@ -109,17 +116,133 @@ def significance_across_runs(run_dirs: list[str], seed: int = 42, n_boot: int = 
     return header + significance_table(gold, preds, n_boot, seed)
 
 
+TEST_SETS = (("stsb", "test", "STS-B test", "pearson"), ("sick", "test", "SICK test", "pearson"),
+             ("paws", "test", "PAWS test", "roc_auc"))
+FINAL_MODELS = ("glove_sif", "bi_minilm", "cross_distilroberta", "m3_minilm")
+ABLATION_REFERENCE = {"m3_": ("m3_minilm", "results/final/predictions/m3_minilm-s42.parquet"),
+                      "bi_": ("bi_minilm", "results/final/predictions/bi_minilm-s42.parquet")}
+ABLATION_LABELS = {
+    "m3_uniform": "uniform word weights (no IDF)",
+    "m3_learned_w": "learned word weights instead of IDF",
+    "m3_hard_align": "hard alignment (tau = 0.01, fixed)",
+    "m3_soft_align": "very soft alignment (tau = 0.5, fixed)",
+    "m3_no_calib": "no calibration (score = (P+R)/2)",
+    "m3_frozen": "frozen encoder (no fine-tuning)",
+    "bi_minilm_cls": "bi-encoder: first-token pooling",
+    "bi_minilm_max": "bi-encoder: max pooling",
+}
+
+
+def _paired(df_a: "pd.DataFrame", df_b: "pd.DataFrame", n_boot: int, seed: int) -> list[dict]:
+    """Paired bootstrap tests of A vs B on every test set (rows must be aligned)."""
+    from src.evaluation import paired_bootstrap_test, pearson, roc_auc
+
+    out = []
+    for dataset, split, label, metric in TEST_SETS:
+        a = df_a[(df_a.dataset == dataset) & (df_a.split == split)]
+        b = df_b[(df_b.dataset == dataset) & (df_b.split == split)]
+        assert (a.pair_id.to_numpy() == b.pair_id.to_numpy()).all(), "predictions are not aligned"
+        gold = (a.label if metric == "roc_auc" else a.score).to_numpy(dtype=float)
+        fn = roc_auc if metric == "roc_auc" else pearson
+        t = paired_bootstrap_test(gold, a.pred.to_numpy(), b.pred.to_numpy(), metric=fn, n_boot=n_boot, seed=seed)
+        out.append({"set": label, "metric": "AUC" if metric == "roc_auc" else "r", "a": t.metric_a,
+                    "b": t.metric_b, "diff": t.diff, "lo": t.ci_low, "hi": t.ci_high, "p": t.p_value})
+    return out
+
+
+def _fmt_p(p: float, n_boot: int) -> str:
+    return f"< {1 / n_boot:.3f}" if p == 0 else f"{p:.3f}"
+
+
+def _holm_bootstrap(p_values: list[float], n_boot: int) -> np.ndarray:
+    """Holm correction where a bootstrap p of 0 counts as its upper bound 1 / n_boot."""
+    from src.evaluation import holm
+
+    return holm([max(p, 1 / n_boot) for p in p_values])
+
+
+def _fmt_holm(p_raw: float, p_adj: float) -> str:
+    return f"≤ {p_adj:.3f}" if p_raw == 0 else f"{p_adj:.3f}"
+
+
+def final_significance(run_dirs: list[str], seed: int = 42, n_boot: int = 1000) -> str:
+    """Pairwise paired bootstrap tests between the final models on all test sets, Holm-corrected."""
+    import itertools
+
+    preds = {name: dfs[0] for name, dfs in _predictions(run_dirs, seed).items() if name in FINAL_MODELS}
+    names = [n for n in FINAL_MODELS if n in preds]
+    rows = []
+    for a, b in itertools.combinations(names, 2):
+        for r in _paired(preds[a], preds[b], n_boot, seed):
+            rows.append({"A": a, "B": b, **r})
+    adj = _holm_bootstrap([r["p"] for r in rows], n_boot)
+    lines = [f"Paired bootstrap tests ({n_boot} resamples), seed-{seed} models. *p (Holm)* is corrected "
+             f"for the {len(rows)} comparisons in this table; significant = Holm p < 0.05.", "",
+             "| Test set | A | B | A | B | Δ = A − B | 95% CI of Δ | p | p (Holm) | significant |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for r, pa in zip(rows, adj):
+        lines.append(f"| {r['set']} ({r['metric']}) | {r['A']} | {r['B']} | {r['a']:.3f} | {r['b']:.3f} | "
+                     f"{r['diff']:+.3f} | [{r['lo']:+.3f}, {r['hi']:+.3f}] | {_fmt_p(r['p'], n_boot)} | "
+                     f"{_fmt_holm(r['p'], pa)} | {'yes' if pa < 0.05 else 'no'} |")
+    return "\n".join(lines) + "\n"
+
+
+def ablation_table(run_dirs: list[str], seed: int = 42, n_boot: int = 1000) -> str:
+    """Each ablated model vs the full model it modifies, on all test sets, Holm-corrected."""
+    import pandas as pd
+
+    preds = {name: dfs[0] for name, dfs in _predictions(run_dirs, seed).items()}
+    metrics = {}
+    for rd in run_dirs:
+        metrics.update(_load(resolve(rd))[0])
+    rows = []
+    for name in [n for n in ABLATION_LABELS if n in preds]:
+        prefix = next(p for p in ABLATION_REFERENCE if name.startswith(p))
+        ref_name, ref_path = ABLATION_REFERENCE[prefix]
+        ref = pd.read_parquet(resolve(ref_path))
+        dev = metrics.get(name, {}).get("stsb/validation", {}).get("spearman", {}).get("value", float("nan"))
+        for r in _paired(preds[name], ref, n_boot, seed):
+            rows.append({"name": name, "ref": ref_name, "dev": dev, **r})
+    adj = _holm_bootstrap([r["p"] for r in rows], n_boot)
+    for r, pa in zip(rows, adj):
+        r["p_holm"] = pa
+    by_model: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by_model[r["name"]].append(r)
+    sets = [label for _, _, label, _ in TEST_SETS]
+    lines = [f"Each row changes one component of the full model (seed {seed}). Cells: metric of the ablated "
+             f"model, Δ vs the full model, and * when the paired bootstrap difference is significant after "
+             f"Holm correction over all {len(rows)} tests (p < 0.05).", "",
+             "| Ablation | vs | dev Spearman | " + " | ".join(sets) + " |", "|---|---|---|" + "---|" * len(sets)]
+    for name, rs in by_model.items():
+        cells = [f"{r['a']:.3f} ({r['diff']:+.3f}{'*' if r['p_holm'] < 0.05 else ''})" for r in rs]
+        lines.append(f"| {ABLATION_LABELS[name]} | {rs[0]['ref']} | {rs[0]['dev']:.3f} | " + " | ".join(cells) + " |")
+    ref_line = []
+    for prefix, (ref_name, ref_path) in ABLATION_REFERENCE.items():
+        if any(r["ref"] == ref_name for r in rows):
+            ref = pd.read_parquet(resolve(ref_path))
+            vals = [r for r in _paired(ref, ref, 10, seed)]
+            ref_line.append(f"{ref_name}: " + ", ".join(f"{v['set']} {v['a']:.3f}" for v in vals))
+    lines += ["", "Full models (seed 42): " + "; ".join(ref_line) + "."]
+    return "\n".join(lines) + "\n"
+
+
 FOOLED_AT = 4.0   # a PAWS non-paraphrase scored at least this high "fools" the model
 
 
-def _predictions(run_dirs: list[str]) -> dict[str, list["pd.DataFrame"]]:
-    """All saved predictions, grouped by model (seeds of one model together)."""
+def _predictions(run_dirs: list[str], only_seed: int | None = None) -> dict[str, list["pd.DataFrame"]]:
+    """All saved predictions, grouped by model (seeds of one model together).
+
+    ``only_seed`` keeps a single seed of multi-seed models (single-seed runs are kept).
+    """
     import pandas as pd
 
     out: dict[str, list[pd.DataFrame]] = defaultdict(list)
     for rd in run_dirs:
         for f in sorted((resolve(rd) / "predictions").glob("*.parquet")):
             m = SEED_RE.match(f.stem)
+            if m and only_seed is not None and int(m.group("seed")) != only_seed:
+                continue
             out[m.group("base") if m else f.stem].append(pd.read_parquet(f))
     return out
 
@@ -216,7 +339,8 @@ def _plot_paws(preds: dict[str, list["pd.DataFrame"]], path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
-    if not argv or argv[0] not in {"tuning", "seeds", "significance", "robustness"}:
+    if not argv or argv[0] not in {"tuning", "seeds", "significance", "robustness",
+                                       "final-significance", "ablation"}:
         print(__doc__)
         return 1
     if argv[0] == "tuning":
@@ -225,6 +349,12 @@ def main(argv: list[str] | None = None) -> int:
     elif argv[0] == "seeds":
         out = resolve("results/seeds.md")
         out.write_text(seed_table(argv[1:]))
+    elif argv[0] == "final-significance":
+        out = resolve("results/significance_final.md")
+        out.write_text(final_significance(argv[1:]))
+    elif argv[0] == "ablation":
+        out = resolve("results/ablation.md")
+        out.write_text(ablation_table(argv[1:]))
     elif argv[0] == "robustness":
         out = resolve("results/robustness.md")
         out.write_text(robustness_table(argv[1:], resolve("results/figures/paws_scores.png")))

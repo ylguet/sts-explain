@@ -1,0 +1,49 @@
+
+== m3_uniform
+   epoch 1: loss 0.0262  dev r 0.8825  rho 0.8871  (106s)
+   epoch 2: loss 0.0171  dev r 0.8850  rho 0.8916  (100s)
+   epoch 3: loss 0.0140  dev r 0.8854  rho 0.8928  (97s)
+   epoch 4: loss 0.0122  dev r 0.8861  rho 0.8932  (102s)
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 21.04it/s]
+   fitted in 409.6s
+   stsb/validation  r = 0.8861 [0.8750, 0.8973]
+   stsb/test        r = 0.8584 [0.8441, 0.8733]
+   sick/test        r = 0.8298 [0.8195, 0.8403]
+   paws/test        AUC = 0.6365 [0.6242, 0.6488]
+
+== m3_learned_w
+   epoch 1: loss 0.0259  dev r 0.8833  rho 0.8883  (100s)
+   epoch 2: loss 0.0168  dev r 0.8862  rho 0.8927  (101s)
+   epoch 3: loss 0.0135  dev r 0.8873  rho 0.8938  (102s)
+   epoch 4: loss 0.0119  dev r 0.8868  rho 0.8937  (114s)
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 19.48it/s]
+   fitted in 422.2s
+   stsb/validation  r = 0.8873 [0.8766, 0.8983]
+   stsb/test        r = 0.8618 [0.8479, 0.8764]
+   sick/test        r = 0.8275 [0.8171, 0.8379]
+   paws/test        AUC = 0.6373 [0.6252, 0.6496]
+
+== m3_hard_align
+   epoch 1: loss 0.0254  dev r 0.8851  rho 0.8892  (100s)
+   epoch 2: loss 0.0169  dev r 0.8872  rho 0.8927  (102s)
+   epoch 3: loss 0.0138  dev r 0.8872  rho 0.8938  (119s)
+   epoch 4: loss 0.0120  dev r 0.8880  rho 0.8943  (115s)
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 18.91it/s]
+   fitted in 440.5s
+   stsb/validation  r = 0.8880 [0.8769, 0.8989]
+   stsb/test        r = 0.8574 [0.8428, 0.8727]
+   sick/test        r = 0.8270 [0.8166, 0.8374]
+   paws/test        AUC = 0.6589 [0.6470, 0.6706]
+
+== bi_minilm_cls
+   epoch 1: loss 0.0413  dev r 0.8507  rho 0.8558  (115s)
+   epoch 2: loss 0.0276  dev r 0.8572  rho 0.8620  (113s)
+   epoch 3: loss 0.0245  dev r 0.8580  rho 0.8642  (112s)
+   epoch 4: loss 0.0224  dev r 0.8571  rho 0.8636  (69s)
+   fitted in 408.9s
+   stsb/validation  r = 0.8580 [0.8449, 0.8697]
+   stsb/test        r = 0.8376 [0.8221, 0.8526]
+   sick/test        r = 0.8322 [0.8218, 0.8426]
+   paws/test        AUC = 0.6402 [0.6286, 0.6523]
+
+Results written to results/ablation_a/

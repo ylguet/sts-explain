@@ -1,0 +1,23 @@
+# Day 6 ablations (part b of 2, run in parallel with the other part on a CPU).
+# One component of the final model changes at a time; seed 42, compared with the
+# full seed-42 models through paired bootstrap tests (python -m src.report ablation).
+# Run with:  python -m src.training --config configs/ablation/ablation_b.yaml
+base: configs/config.yaml
+train_on: stsb
+eval_on:
+  - [stsb, validation]
+  - [stsb, test]
+  - [sick, test]
+  - [paws, test]
+compare_with:
+  - results/final/predictions/m3_minilm-s42.parquet
+  - results/final/predictions/bi_minilm-s42.parquet
+train: &train {epochs: 4, batch_size: 16, lr: 2.0e-5, weight_decay: 0.01, warmup_ratio: 0.1, max_grad_norm: 1.0, patience: 2}
+m3train: &m3train {<<: *train, head_lr: 1.0e-3}
+m3: &m3 {encoder: sentence-transformers/all-MiniLM-L6-v2, weighting: idf, tau: 0.05, max_length: 128}
+bi: &bi {encoder: sentence-transformers/all-MiniLM-L6-v2, pooling: mean, max_length: 128}
+models:
+  - {name: m3_soft_align, type: alignment, params: {<<: *m3, tau: 0.5, learn_tau: false}, train: *m3train}  # ~averaging, little alignment
+  - {name: m3_no_calib, type: alignment, params: {<<: *m3, calibrate: false}, train: *m3train}       # score = raw (P+R)/2, clipped
+  - {name: m3_frozen, type: alignment, params: {<<: *m3, freeze_encoder: true}, train: *m3train}     # pretrained MiniLM, only tau/alpha/beta trained
+  - {name: bi_minilm_max, type: bi_encoder, save: false, params: {<<: *bi, pooling: max}, train: *train}

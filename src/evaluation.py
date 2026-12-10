@@ -162,6 +162,24 @@ def paired_bootstrap_test(
     )
 
 
+def holm(p_values: list[float] | np.ndarray) -> np.ndarray:
+    """Holm-Bonferroni adjusted p-values (controls the family-wise error rate).
+
+    With many comparisons some would be "significant" at 5% by chance; Holm's
+    step-down correction multiplies the k-th smallest p-value by (m - k + 1)
+    and keeps the adjusted values monotonic.
+    """
+    p = np.asarray(p_values, dtype=float)
+    m = len(p)
+    order = np.argsort(p)
+    adjusted = np.empty(m)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * p[i]))
+        adjusted[i] = running
+    return adjusted
+
+
 def evaluate(
     y_true: np.ndarray,
     y_pred: np.ndarray,

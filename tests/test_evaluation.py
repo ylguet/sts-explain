@@ -66,3 +66,12 @@ def test_evaluate_returns_expected_keys() -> None:
     assert set(reg["pearson"]) == {"value", "ci_low", "ci_high"}
     binary = evaluate((GOLD > 2.5).astype(int), GOOD, binary=True, n_boot=50)
     assert set(binary) == {"roc_auc"}
+
+
+def test_holm_correction() -> None:
+    from src.evaluation import holm
+
+    adj = holm([0.01, 0.04, 0.03, 0.5])
+    # sorted: 0.01*4=0.04, 0.03*3=0.09, 0.04*2=0.08 -> raised to 0.09 (monotonic), 0.5*1=0.5
+    assert adj.tolist() == pytest.approx([0.04, 0.09, 0.09, 0.5])
+    assert holm([0.9, 0.8]).max() <= 1.0
