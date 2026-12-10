@@ -1,8 +1,9 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 3 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 4 of 10.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
-> evaluated over 3 seeds.
+> evaluated over 3 seeds; four post-hoc explanation methods are implemented and checked
+> against M3's exact explanations.
 > Sections marked *(todo)* are filled in on later days.
 
 ## Overview
@@ -192,6 +193,68 @@ Baseline observations:
 - Every bag-of-words model is at chance on PAWS (AUC 0.48-0.53): PAWS pairs share about 89%
   of their words whatever the label, so word order must be modelled.
 
+## Explanations
+
+```bash
+python -m src.explain --config configs/explain.yaml   # ~15 min on CPU
+```
+
+All methods (`src/explain.py`) give one importance value per **word** of each sentence
+(subword scores are summed), so models with different tokenisers, and the e-SNLI human
+highlights used on day 5, are compared on the same units. Positive = the word makes the
+pair more similar, negative = it makes it less similar.
+
+| Method | Idea | Signed | Needs |
+|---|---|---|---|
+| Occlusion (Li et al., 2016) | score(pair) − score(pair without the word) | yes | predictions only |
+| LIME (Ribeiro et al., 2016) | 300 random word deletions in both sentences, weighted linear fit | yes | predictions only |
+| Integrated Gradients (Sundararajan et al., 2017) | gradient integrated from a `[PAD]` baseline to the input embeddings, 32 steps | yes | gradients |
+| Attention rollout (Abnar & Zuidema, 2020) | attention through all layers, heads averaged, residual included | no | attention maps |
+| **M3 alignment** (by design) | each word's exact share of the score: `0.5·w_i·(m_i − P)` × calibration slope | yes | M3 only |
+
+**Checking post-hoc methods against a known truth.** M3's score is exactly a weighted sum
+of word matches, so its word contributions are known. Applying the post-hoc methods to M3
+tells us how well each one recovers the truth (100 random STS-B test pairs, Spearman per
+pair, mean [95% bootstrap CI]):
+
+| Method (on M3) | Spearman with M3's exact explanation | Same "most dissimilar" word | ms / pair |
+|---|---|---|---|
+| Occlusion | **0.733** [0.702, 0.764] | **63%** | 36 |
+| LIME | 0.711 [0.666, 0.749] | 54% | 343 |
+| Integrated Gradients | 0.575 [0.526, 0.624] | 50% | 87 |
+| Attention rollout | −0.019 [−0.071, 0.032] | n/a (unsigned) | 26 |
+
+Agreement between methods on the black-box models (mean Spearman over the same pairs):
+
+| | Occl.–LIME | Occl.–IG | LIME–IG | Attention–others |
+|---|---|---|---|---|
+| Bi-encoder (MiniLM) | 0.76 | 0.43 | 0.47 | −0.01 to 0.07 |
+| Cross-encoder (DistilRoBERTa) | 0.74 | 0.62 | 0.65 | 0.16 to 0.22 |
+
+Full tables: `results/explanations/agreement.md`; every attribution:
+`results/explanations/attributions.jsonl`; figures: `results/figures/explain_*.png` (all
+models × methods on four hand-picked pairs) and `results/figures/m3_matrix_*.png` (M3's
+word-similarity matrix, best matches outlined).
+
+Observations:
+- **Attention is not an explanation here:** rollout is almost uniform and uncorrelated with
+  the true contributions (ρ ≈ 0), in line with Jain & Wallace (2019). It mostly highlights
+  punctuation.
+- **Perturbation methods recover the truth best.** Occlusion is both the most faithful and
+  one of the cheapest; LIME is close but 10× slower and its local linear fit explains only
+  about two thirds of the variance (R² ≈ 0.66).
+- **IG is less reliable for siamese models.** Its completeness check holds (error < 0.002
+  score points for MiniLM, 0.02 for the cross-encoder), but with a `[PAD]` baseline both
+  sentences become identical, so the baseline already scores about 5/5 and IG explains the
+  distance from "identical" rather than from "unrelated".
+- **On clear cases occlusion names the deciding word for all three models:** "not"
+  (negation pair), "Three" (number pair, vs "Two"), "man" (hypernym pair, vs "Someone").
+  On the negation pair LIME and IG agree (`results/figures/explain_negation.png`).
+- **Word order:** "The dog chased the cat" / "The cat chased the dog" scores 4.95 (bi),
+  4.46 (cross) and 4.78 (M3). No method finds a word to blame (every word has its exact
+  twin), and M3's matrix shows why: each word aligns with itself, regardless of its role.
+  This is the PAWS failure seen on day 3, made visible.
+
 ## Demo
 
 *(todo, day 8)*: `streamlit run app.py`
@@ -229,6 +292,8 @@ sts-explain/
 │   ├── training.py
 │   ├── evaluation.py        # metrics, bootstrap CIs, paired tests
 │   ├── inference.py         # load a checkpoint, validate input, score + timing
+│   ├── explain.py           # occlusion, LIME, Integrated Gradients, attention, M3 truth
+│   ├── explain_plots.py     # word-importance and alignment-matrix figures
 │   └── report.py            # tuning, multi-seed and cross-run significance tables
 ├── notebooks/
 │   ├── exploration.ipynb
@@ -239,6 +304,7 @@ sts-explain/
 │   ├── neural.yaml
 │   ├── final.yaml           # tuned M1b + M3, 3 seeds
 │   ├── final_cross.yaml     # tuned M2, 3 seeds
+│   ├── explain.yaml         # day-4 explanation experiment
 │   └── tuning/              # learning-rate grids (dev set only)
 ├── results/                 # metrics, significance tables, figures
 ├── tests/                   # pytest unit tests
@@ -268,4 +334,9 @@ Run the tests with `python -m pytest`.
 - Reimers & Gurevych (2019). Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP.
 - Wang et al. (2020). MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers. NeurIPS.
 - Zhang et al. (2020). BERTScore: Evaluating Text Generation with BERT. ICLR.
+- Abnar & Zuidema (2020). Quantifying Attention Flow in Transformers. ACL.
+- Jain & Wallace (2019). Attention is not Explanation. NAACL.
+- Li, Monroe & Jurafsky (2016). Understanding Neural Networks through Representation Erasure. arXiv:1612.08220.
+- Ribeiro, Singh & Guestrin (2016). "Why Should I Trust You?": Explaining the Predictions of Any Classifier. KDD.
+- Sundararajan, Taly & Yan (2017). Axiomatic Attribution for Deep Networks. ICML.
 - Koehn (2004). Statistical Significance Tests for Machine Translation Evaluation. EMNLP.

@@ -76,6 +76,14 @@ def pool(hidden: torch.Tensor, mask: torch.Tensor, strategy: str = "mean") -> to
     raise ValueError(f"unknown pooling {strategy!r}, choose from {POOLINGS}")
 
 
+def _run_encoder(encoder: nn.Module, input_ids: torch.Tensor, attention_mask: torch.Tensor,
+                 inputs_embeds: torch.Tensor | None = None, **extra: torch.Tensor) -> torch.Tensor:
+    """Last hidden state, from token ids or (if given) precomputed word embeddings."""
+    if inputs_embeds is not None:
+        return encoder(inputs_embeds=inputs_embeds, attention_mask=attention_mask, **extra).last_hidden_state
+    return encoder(input_ids=input_ids, attention_mask=attention_mask, **extra).last_hidden_state
+
+
 class BiEncoder(nn.Module):
     """Siamese transformer: shared encoder, pooling, cosine similarity."""
 
@@ -89,18 +97,24 @@ class BiEncoder(nn.Module):
             for p in self.encoder.parameters():
                 p.requires_grad = False
 
-    def token_embeddings(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
-        """Contextual vector of every token, shape ``(B, T, H)`` (used for alignments)."""
-        return self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+    def token_embeddings(self, input_ids: torch.Tensor, attention_mask: torch.Tensor,
+                         inputs_embeds: torch.Tensor | None = None) -> torch.Tensor:
+        """Contextual vector of every token, shape ``(B, T, H)``.
 
-    def encode(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        ``inputs_embeds`` replaces the word-embedding lookup (Integrated Gradients
+        interpolates in that space, see ``src/explain.py``).
+        """
+        return _run_encoder(self.encoder, input_ids, attention_mask, inputs_embeds)
+
+    def encode(self, input_ids: torch.Tensor, attention_mask: torch.Tensor,
+               inputs_embeds: torch.Tensor | None = None) -> torch.Tensor:
         """Sentence vectors, shape ``(B, H)``."""
-        return pool(self.token_embeddings(input_ids, attention_mask), attention_mask, self.pooling)
+        return pool(self.token_embeddings(input_ids, attention_mask, inputs_embeds), attention_mask, self.pooling)
 
     def forward(self, a: dict[str, torch.Tensor], b: dict[str, torch.Tensor]) -> torch.Tensor:
         """Cosine similarity between the two tokenised sentence batches, shape ``(B,)``."""
-        ua = self.encode(a["input_ids"], a["attention_mask"])
-        ub = self.encode(b["input_ids"], b["attention_mask"])
+        ua = self.encode(a["input_ids"], a["attention_mask"], a.get("inputs_embeds"))
+        ub = self.encode(b["input_ids"], b["attention_mask"], b.get("inputs_embeds"))
         return F.cosine_similarity(ua, ub, dim=-1)
 
 
@@ -124,7 +138,9 @@ class CrossEncoder(nn.Module):
 
     def forward(self, pair: dict[str, torch.Tensor]) -> torch.Tensor:
         """Similarity in [0, 1] for each pair, shape ``(B,)``."""
-        hidden = self.encoder(**pair).last_hidden_state
+        extra = {k: v for k, v in pair.items() if k == "token_type_ids"}
+        hidden = _run_encoder(self.encoder, pair["input_ids"], pair["attention_mask"],
+                              pair.get("inputs_embeds"), **extra)
         return torch.sigmoid(self.head(hidden[:, 0]).squeeze(-1))
 
 
@@ -195,7 +211,7 @@ class AlignmentModel(nn.Module):
 
     def _embed(self, enc: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
         """L2-normalised token vectors ``(B, T, H)`` and token weights ``(B, T)`` (0 = ignored)."""
-        hidden = self.encoder(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).last_hidden_state
+        hidden = _run_encoder(self.encoder, enc["input_ids"], enc["attention_mask"], enc.get("inputs_embeds"))
         valid = enc["attention_mask"].bool() & ~enc["special_tokens_mask"].bool()
         if self.weighting == "idf":
             w = self.idf[enc["input_ids"]]

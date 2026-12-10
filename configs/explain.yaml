@@ -1,0 +1,26 @@
+# Day 4: post-hoc explanations of the three tuned neural models (seed 42 checkpoints).
+base: configs/config.yaml
+output: explanations          # -> results/explanations/
+
+sample:                       # random test pairs explained by every model x method
+  dataset: stsb
+  split: test
+  n_pairs: 100
+
+models:
+  - {name: bi_minilm, checkpoint: models/checkpoints/bi_minilm-s42}
+  - {name: cross_distilroberta, checkpoint: models/checkpoints/cross_distilroberta-s42}
+  - {name: m3_minilm, checkpoint: models/checkpoints/m3_minilm-s42}
+
+methods: [occlusion, lime, integrated_gradients, attention, alignment]   # alignment: M3 only
+
+method_params:
+  lime: {n_samples: 300, kernel_width: 0.25, seed: 0}
+  integrated_gradients: {steps: 32}
+
+# Hand-picked pairs for the figures (results/figures/explain_<name>.png).
+examples:
+  - {name: negation, s1: "A man is playing a guitar.", s2: "A man is not playing a guitar."}
+  - {name: hypernym, s1: "A man is playing a guitar.", s2: "Someone is playing an instrument."}
+  - {name: word_order, s1: "The dog chased the cat.", s2: "The cat chased the dog."}
+  - {name: number, s1: "Three people are riding horses.", s2: "Two people are riding horses."}
