@@ -1,0 +1,11 @@
+# Day 5: faithfulness (ERASER) and plausibility (e-SNLI) of the day-4 explanations.
+base: configs/explain.yaml          # same models, methods and method parameters
+output: explanations                # -> results/explanations/evaluation.md
+
+faithfulness:
+  attributions: results/explanations/attributions.jsonl   # written by src.explain (day 4)
+  bins: [0.1, 0.2, 0.3, 0.5]        # fractions of words deleted / kept
+
+plausibility:
+  raw: data/raw/esnli/test.parquet
+  n_per_class: 100                  # contradiction + neutral pairs with highlights

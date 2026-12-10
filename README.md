@@ -1,9 +1,10 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 4 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 5 of 10.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
-> evaluated over 3 seeds; four post-hoc explanation methods are implemented and checked
-> against M3's exact explanations.
+> evaluated over 3 seeds; four post-hoc explanation methods are implemented and evaluated
+> for faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on
+> SICK and PAWS.
 > Sections marked *(todo)* are filled in on later days.
 
 ## Overview
@@ -255,6 +256,96 @@ Observations:
   twin), and M3's matrix shows why: each word aligns with itself, regardless of its role.
   This is the PAWS failure seen on day 3, made visible.
 
+## Evaluating the explanations
+
+```bash
+python -m src.explain_eval --config configs/explain_eval.yaml   # ~15 min on CPU
+```
+
+**Faithfulness** (ERASER, DeYoung et al., 2020) on the 100 STS-B test pairs explained
+above. Words are ranked by importance (most similarity-supporting first); for 10/20/30/50% of
+the words we measure the score drop when those words are **deleted** (comprehensiveness,
+higher = better) and when **only** those words are kept (sufficiency, lower = better),
+averaged over the four cut-offs (AOPC). A random ranking is the reference. STS points, mean
+over pairs (95% CIs in `results/explanations/evaluation.md`):
+
+| Method | Bi-encoder comp. ↑ / suff. ↓ | Cross-encoder comp. ↑ / suff. ↓ | M3 comp. ↑ / suff. ↓ |
+|---|---|---|---|
+| M3 alignment (by design) | – | – | 1.85 / −0.63 |
+| Occlusion | 1.56 / −0.59 | 1.50 / −0.38 | 1.84 / −0.53 |
+| LIME | 1.69 / **−0.80** | **1.67** / **−0.54** | 1.88 / **−0.87** |
+| Integrated Gradients | **1.92** / 1.18 | 1.56 / −0.12 | **2.19** / 1.24 |
+| Attention rollout | 0.55 / 0.52 | 0.36 / 1.20 | 0.62 / 0.92 |
+| *Random* | *0.85 / 1.59* | *0.90 / 1.79* | *0.95 / 2.20* |
+
+Negative sufficiency means that keeping only the top words gives a *higher* score than the
+full pair: the words left out were the ones making the sentences differ.
+
+**Plausibility** on e-SNLI (Camburu et al., 2018; ERASER version): 200 test pairs (100
+contradiction, 100 neutral) where annotators highlighted the words that make the sentences
+differ. We ask whether the words a method says **lower** similarity are the highlighted ones
+(AUPRC over the words of the pair; R-precision = share of the top-|highlights| words that
+are highlighted). About 15% of words are highlighted.
+
+| Method | Bi-encoder AUPRC / R-prec. | Cross-encoder AUPRC / R-prec. | M3 AUPRC / R-prec. |
+|---|---|---|---|
+| M3 alignment (by design) | – | – | **0.610 / 0.510** |
+| Occlusion | 0.525 / 0.442 | **0.457 / 0.364** | 0.563 / 0.480 |
+| LIME | 0.469 / 0.381 | 0.439 / 0.343 | 0.513 / 0.422 |
+| Integrated Gradients | **0.612 / 0.512** | 0.347 / 0.249 | **0.613 / 0.510** |
+| Attention rollout | 0.295 / 0.173 | 0.339 / 0.196 | 0.301 / 0.179 |
+| *Random* | *0.261 / 0.154* | *0.261 / 0.154* | *0.261 / 0.154* |
+
+Observations (**RQ2**):
+- **M3's by-design explanation is the only one that is good on every criterion:** exact by
+  construction, as faithful as the best perturbation methods (comprehensiveness 1.85,
+  sufficiency −0.63, CIs overlapping occlusion and LIME), as plausible as the best method
+  (AUPRC 0.61), and the cheapest (12 ms per pair vs 36-800 ms).
+- **No post-hoc method wins everywhere.** LIME is the most faithful by sufficiency but the
+  least plausible signed method and the slowest. Integrated Gradients is the most plausible
+  on the siamese models and has the highest comprehensiveness, but its sufficiency is close
+  to random (1.2 vs 1.6). Its words matter when removed, but they are not enough on their
+  own, which fits the `[PAD]`-baseline problem noted on day 4.
+- **The cross-encoder is the hardest to explain:** every method is less plausible on it
+  (best AUPRC 0.46 vs 0.61), consistent with its joint, entangled encoding.
+- **Attention fails both tests:** its top words are *less* important than random ones
+  (comprehensiveness 0.36-0.62 vs 0.85-0.95) and barely above chance for plausibility.
+
+## Robustness: SICK and PAWS
+
+```bash
+python -m src.report robustness results/baseline results/final results/final_cross
+```
+
+Results by subgroup (mean over 3 seeds for the neural models; full tables in
+`results/robustness.md`):
+
+| Model | STS-B r: captions / news / forum | SICK r: entail. / neutral / contra. | SICK bias on contradictions | PAWS AUC | PAWS fooled |
+|---|---|---|---|---|---|
+| GloVe SIF | 0.766 / 0.666 / 0.462 | 0.505 / 0.670 / 0.213 | +0.39 | 0.484 | 79% |
+| TF-IDF | 0.638 / 0.635 / 0.401 | 0.349 / 0.533 / 0.137 | +0.65 | 0.528 | 97% |
+| M1b bi-encoder | **0.922** / 0.842 / 0.737 | **0.684** / 0.789 / 0.173 | **+0.40** | 0.603 | 99% |
+| M2 cross-encoder | 0.916 / **0.864** / 0.738 | 0.633 / 0.740 / **0.202** | +0.71 | 0.521 | **96%** |
+| M3 alignment | 0.917 / 0.839 / **0.756** | 0.635 / **0.806** / 0.195 | +0.92 | **0.651** | 100% |
+
+*Bias* = mean (prediction − gold) in STS points; *fooled* = share of PAWS non-paraphrases
+scored ≥ 4 / 5. Figure: `results/figures/paws_scores.png`.
+
+Observations (**RQ3**):
+- **Forum posts are the hardest genre** for every model (r 0.74-0.76 vs 0.92 on captions):
+  they are long, informal and often only topically related.
+- **Contradictions are overrated by every model.** Within SICK contradictions the
+  correlation with gold is only about 0.2, and scores are too high by +0.4 (bi-encoder) to
+  +0.9 (M3). M3 is the most affected: a contradiction usually differs by one word ("not",
+  an antonym) while every other word aligns perfectly, so a word-matching score stays high.
+  The day-4 explanation of the negation pair shows exactly this ("not" has a large negative
+  contribution, but it is one word among eight).
+- **PAWS fools every model.** Non-paraphrases with the same words in a different order get
+  almost the same scores as true paraphrases (mean 4.69-4.83 vs 4.71-4.87), and 96-100% of
+  them are scored ≥ 4. M3's better AUC (0.65) comes from slightly better *ranking*, not from
+  separating the two classes. Training on STS-B alone does not teach word order. Training
+  on PAWS, or adding position-aware alignment features, is left for future work.
+
 ## Demo
 
 *(todo, day 8)*: `streamlit run app.py`
@@ -294,7 +385,8 @@ sts-explain/
 │   ├── inference.py         # load a checkpoint, validate input, score + timing
 │   ├── explain.py           # occlusion, LIME, Integrated Gradients, attention, M3 truth
 │   ├── explain_plots.py     # word-importance and alignment-matrix figures
-│   └── report.py            # tuning, multi-seed and cross-run significance tables
+│   ├── explain_eval.py      # faithfulness (ERASER) and plausibility (e-SNLI)
+│   └── report.py            # tuning, seeds, significance and robustness tables
 ├── notebooks/
 │   ├── exploration.ipynb
 │   └── analysis.ipynb       # (day 7)
@@ -305,6 +397,7 @@ sts-explain/
 │   ├── final.yaml           # tuned M1b + M3, 3 seeds
 │   ├── final_cross.yaml     # tuned M2, 3 seeds
 │   ├── explain.yaml         # day-4 explanation experiment
+│   ├── explain_eval.yaml    # day-5 faithfulness and plausibility
 │   └── tuning/              # learning-rate grids (dev set only)
 ├── results/                 # metrics, significance tables, figures
 ├── tests/                   # pytest unit tests
@@ -323,6 +416,7 @@ Run the tests with `python -m pytest`.
 ## References
 
 - Arora, Liang & Ma (2017). A Simple but Tough-to-Beat Baseline for Sentence Embeddings. ICLR.
+- Camburu et al. (2018). e-SNLI: Natural Language Inference with Natural Language Explanations. NeurIPS.
 - Cer et al. (2017). SemEval-2017 Task 1: Semantic Textual Similarity. SemEval.
 - DeYoung et al. (2020). ERASER: A Benchmark to Evaluate Rationalized NLP Models. ACL.
 - Marelli et al. (2014). A SICK cure for the evaluation of compositional distributional semantic models. LREC.
