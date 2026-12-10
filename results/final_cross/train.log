@@ -1,0 +1,38 @@
+== cross_distilroberta-s42
+   epoch 1: loss 0.0461  dev r 0.8495  rho 0.8580  (267s)
+   epoch 2: loss 0.0194  dev r 0.8740  rho 0.8797  (272s)
+   epoch 3: loss 0.0113  dev r 0.8812  rho 0.8798  (259s)
+   epoch 4: loss 0.0080  dev r 0.8858  rho 0.8845  (287s)
+   epoch 5: loss 0.0061  dev r 0.8862  rho 0.8841  (283s)
+   epoch 6: loss 0.0049  dev r 0.8859  rho 0.8844  (300s)
+   early stop: no dev improvement for 2 epochs
+   fitted in 1668.0s
+   stsb/validation  r = 0.8858 [0.8744, 0.8975]
+   stsb/test        r = 0.8556 [0.8391, 0.8713]
+   sick/test        r = 0.7917 [0.7796, 0.8031]
+   paws/test        AUC = 0.5222 [0.5102, 0.5346]
+== cross_distilroberta-s43
+   epoch 1: loss 0.0448  dev r 0.8525  rho 0.8630  (305s)
+   epoch 2: loss 0.0189  dev r 0.8850  rho 0.8828  (311s)
+   epoch 3: loss 0.0117  dev r 0.8891  rho 0.8865  (307s)
+   epoch 4: loss 0.0081  dev r 0.8881  rho 0.8868  (319s)
+   epoch 5: loss 0.0060  dev r 0.8902  rho 0.8880  (302s)
+   epoch 6: loss 0.0049  dev r 0.8908  rho 0.8890  (285s)
+   fitted in 1829.6s
+   stsb/validation  r = 0.8908 [0.8792, 0.9014]
+   stsb/test        r = 0.8649 [0.8486, 0.8800]
+   sick/test        r = 0.7862 [0.7745, 0.7976]
+   paws/test        AUC = 0.5261 [0.5133, 0.5382]
+== cross_distilroberta-s44
+   epoch 1: loss 0.0457  dev r 0.8445  rho 0.8611  (287s)
+   epoch 2: loss 0.0188  dev r 0.8673  rho 0.8650  (411s)
+   epoch 3: loss 0.0119  dev r 0.8808  rho 0.8801  (280s)
+   epoch 4: loss 0.0080  dev r 0.8786  rho 0.8831  (256s)
+   epoch 5: loss 0.0061  dev r 0.8848  rho 0.8831  (284s)
+   epoch 6: loss 0.0049  dev r 0.8844  rho 0.8826  (324s)
+   fitted in 1842.5s
+   stsb/validation  r = 0.8848 [0.8723, 0.8966]
+   stsb/test        r = 0.8565 [0.8405, 0.8733]
+   sick/test        r = 0.7817 [0.7693, 0.7933]
+   paws/test        AUC = 0.5160 [0.5035, 0.5284]
+Results written to results/final_cross/

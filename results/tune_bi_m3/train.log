@@ -1,0 +1,42 @@
+
+== bi_minilm_lr1e-5
+   epoch 1: loss 0.0249  dev r 0.8942  rho 0.8902  (124s)
+   epoch 2: loss 0.0190  dev r 0.8969  rho 0.8935  (132s)
+   epoch 3: loss 0.0165  dev r 0.8976  rho 0.8944  (136s)
+   epoch 4: loss 0.0151  dev r 0.8975  rho 0.8943  (144s)
+   fitted in 535.9s
+   stsb/validation  r = 0.8976 [0.8873, 0.9072]
+
+== bi_minilm_lr5e-5
+   epoch 1: loss 0.0234  dev r 0.8943  rho 0.8920  (138s)
+   epoch 2: loss 0.0129  dev r 0.8956  rho 0.8930  (134s)
+   epoch 3: loss 0.0081  dev r 0.8952  rho 0.8932  (137s)
+   epoch 4: loss 0.0061  dev r 0.8952  rho 0.8927  (134s)
+   fitted in 543.4s
+   stsb/validation  r = 0.8952 [0.8852, 0.9048]
+
+== m3_minilm_lr1e-5
+   epoch 1: loss 0.0270  dev r 0.8805  rho 0.8831  (136s)
+   epoch 2: loss 0.0190  dev r 0.8846  rho 0.8892  (135s)
+   epoch 3: loss 0.0168  dev r 0.8859  rho 0.8912  (135s)
+   epoch 4: loss 0.0155  dev r 0.8862  rho 0.8916  (133s)
+   fitted in 545.2s
+   stsb/validation  r = 0.8862 [0.8751, 0.8973]
+
+== m3_minilm_lr2e-5
+   epoch 1: loss 0.0255  dev r 0.8837  rho 0.8876  (135s)
+   epoch 2: loss 0.0169  dev r 0.8861  rho 0.8915  (133s)
+   epoch 3: loss 0.0138  dev r 0.8865  rho 0.8928  (154s)
+   epoch 4: loss 0.0121  dev r 0.8872  rho 0.8932  (163s)
+   fitted in 590.5s
+   stsb/validation  r = 0.8872 [0.8762, 0.8981]
+
+== m3_minilm_lr5e-5
+   epoch 1: loss 0.0240  dev r 0.8842  rho 0.8894  (169s)
+   epoch 2: loss 0.0142  dev r 0.8871  rho 0.8920  (160s)
+   epoch 3: loss 0.0096  dev r 0.8861  rho 0.8922  (163s)
+   epoch 4: loss 0.0075  dev r 0.8870  rho 0.8930  (145s)
+   fitted in 645.8s
+   stsb/validation  r = 0.8870 [0.8759, 0.8973]
+
+Results written to results/tune_bi_m3/

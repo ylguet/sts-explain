@@ -1,0 +1,62 @@
+== bi_minilm-s42
+   epoch 1: loss 0.0240  dev r 0.8963  rho 0.8929  (156s)
+   epoch 2: loss 0.0165  dev r 0.8979  rho 0.8948  (134s)
+   epoch 3: loss 0.0130  dev r 0.8977  rho 0.8948  (155s)
+   epoch 4: loss 0.0111  dev r 0.8972  rho 0.8941  (158s)
+   early stop: no dev improvement for 2 epochs
+   fitted in 603.0s
+   stsb/validation  r = 0.8979 [0.8877, 0.9075]
+   stsb/test        r = 0.8595 [0.8451, 0.8749]
+   sick/test        r = 0.8376 [0.8278, 0.8475]
+   paws/test        AUC = 0.5995 [0.5872, 0.6121]
+== bi_minilm-s43
+   epoch 1: loss 0.0239  dev r 0.8966  rho 0.8934  (157s)
+   epoch 2: loss 0.0165  dev r 0.8979  rho 0.8950  (162s)
+   epoch 3: loss 0.0127  dev r 0.8978  rho 0.8951  (156s)
+   epoch 4: loss 0.0110  dev r 0.8978  rho 0.8950  (160s)
+   fitted in 635.1s
+   stsb/validation  r = 0.8978 [0.8873, 0.9074]
+   stsb/test        r = 0.8617 [0.8464, 0.8771]
+   sick/test        r = 0.8400 [0.8303, 0.8496]
+   paws/test        AUC = 0.6105 [0.5985, 0.6228]
+== bi_minilm-s44
+   epoch 1: loss 0.0238  dev r 0.8971  rho 0.8944  (176s)
+   epoch 2: loss 0.0165  dev r 0.8963  rho 0.8934  (174s)
+   epoch 3: loss 0.0125  dev r 0.8967  rho 0.8937  (178s)
+   early stop: no dev improvement for 2 epochs
+   fitted in 528.1s
+   stsb/validation  r = 0.8971 [0.8872, 0.9069]
+   stsb/test        r = 0.8576 [0.8429, 0.8726]
+   sick/test        r = 0.8386 [0.8286, 0.8482]
+   paws/test        AUC = 0.5988 [0.5865, 0.6112]
+== m3_minilm-s42
+   epoch 1: loss 0.0255  dev r 0.8837  rho 0.8876  (180s)
+   epoch 2: loss 0.0169  dev r 0.8861  rho 0.8915  (168s)
+   epoch 3: loss 0.0138  dev r 0.8865  rho 0.8928  (207s)
+   epoch 4: loss 0.0121  dev r 0.8872  rho 0.8932  (169s)
+   fitted in 730.6s
+   stsb/validation  r = 0.8872 [0.8762, 0.8981]
+   stsb/test        r = 0.8582 [0.8436, 0.8735]
+   sick/test        r = 0.8265 [0.8161, 0.8370]
+   paws/test        AUC = 0.6509 [0.6388, 0.6633]
+== m3_minilm-s43
+   epoch 1: loss 0.0252  dev r 0.8861  rho 0.8897  (178s)
+   epoch 2: loss 0.0169  dev r 0.8893  rho 0.8941  (172s)
+   epoch 3: loss 0.0137  dev r 0.8889  rho 0.8946  (176s)
+   epoch 4: loss 0.0120  dev r 0.8886  rho 0.8945  (164s)
+   fitted in 697.1s
+   stsb/validation  r = 0.8889 [0.8776, 0.8996]
+   stsb/test        r = 0.8595 [0.8450, 0.8747]
+   sick/test        r = 0.8273 [0.8169, 0.8377]
+   paws/test        AUC = 0.6468 [0.6343, 0.6588]
+== m3_minilm-s44
+   epoch 1: loss 0.0252  dev r 0.8849  rho 0.8890  (241s)
+   epoch 2: loss 0.0168  dev r 0.8876  rho 0.8927  (173s)
+   epoch 3: loss 0.0134  dev r 0.8875  rho 0.8937  (210s)
+   epoch 4: loss 0.0119  dev r 0.8876  rho 0.8938  (220s)
+   fitted in 853.5s
+   stsb/validation  r = 0.8876 [0.8765, 0.8984]
+   stsb/test        r = 0.8581 [0.8435, 0.8734]
+   sick/test        r = 0.8259 [0.8151, 0.8363]
+   paws/test        AUC = 0.6556 [0.6435, 0.6675]
+Results written to results/final/

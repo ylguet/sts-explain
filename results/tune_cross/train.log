@@ -1,0 +1,26 @@
+
+
+== cross_distilroberta_lr2e-5_6ep
+   epoch 1: loss 0.0491  dev r 0.8501  rho 0.8532  (230s)
+   epoch 2: loss 0.0199  dev r 0.8740  rho 0.8776  (241s)
+   epoch 3: loss 0.0134  dev r 0.8781  rho 0.8779  (239s)
+   epoch 4: loss 0.0103  dev r 0.8841  rho 0.8818  (246s)
+   epoch 5: loss 0.0085  dev r 0.8813  rho 0.8796  (234s)
+   epoch 6: loss 0.0072  dev r 0.8821  rho 0.8813  (236s)
+   early stop: no dev improvement for 2 epochs
+   fitted in 1425.7s
+   stsb/validation  r = 0.8841 [0.8723, 0.8959]
+
+
+== cross_distilroberta_lr4e-5_6ep
+   epoch 1: loss 0.0461  dev r 0.8495  rho 0.8580  (230s)
+   epoch 2: loss 0.0194  dev r 0.8740  rho 0.8797  (225s)
+   epoch 3: loss 0.0113  dev r 0.8812  rho 0.8798  (262s)
+   epoch 4: loss 0.0080  dev r 0.8858  rho 0.8845  (293s)
+   epoch 5: loss 0.0061  dev r 0.8862  rho 0.8841  (272s)
+   epoch 6: loss 0.0049  dev r 0.8859  rho 0.8844  (239s)
+   early stop: no dev improvement for 2 epochs
+   fitted in 1521.7s
+   stsb/validation  r = 0.8858 [0.8744, 0.8975]
+
+Results written to results/tune_cross/

@@ -1,0 +1,134 @@
+{
+  "cross_distilroberta-s42": [
+    {
+      "epoch": 1,
+      "train_loss": 0.04609352562586967,
+      "dev_pearson": 0.8494507150320803,
+      "dev_spearman": 0.858025688861862,
+      "seconds": 266.6
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.019351900997375993,
+      "dev_pearson": 0.87403063116026,
+      "dev_spearman": 0.8796734008169013,
+      "seconds": 272.1
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.011324935009656083,
+      "dev_pearson": 0.8811576364324203,
+      "dev_spearman": 0.8798012213932107,
+      "seconds": 259.2
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.00797368836894381,
+      "dev_pearson": 0.8857742591365907,
+      "dev_spearman": 0.8844594210207856,
+      "seconds": 286.6
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0061283721389635065,
+      "dev_pearson": 0.8862268038722112,
+      "dev_spearman": 0.8841147317238982,
+      "seconds": 282.7
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.004875470812729865,
+      "dev_pearson": 0.8858965011490825,
+      "dev_spearman": 0.8844039519500381,
+      "seconds": 300.3
+    }
+  ],
+  "cross_distilroberta-s43": [
+    {
+      "epoch": 1,
+      "train_loss": 0.04481342776498499,
+      "dev_pearson": 0.8525252167458105,
+      "dev_spearman": 0.8630387455339575,
+      "seconds": 304.6
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.018870455598985616,
+      "dev_pearson": 0.8850271229591373,
+      "dev_spearman": 0.8827803923116712,
+      "seconds": 311.2
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.011732112314990339,
+      "dev_pearson": 0.8890534697485153,
+      "dev_spearman": 0.8864769630926969,
+      "seconds": 307.0
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.008103602320602796,
+      "dev_pearson": 0.8880818772425563,
+      "dev_spearman": 0.8868481962220157,
+      "seconds": 319.4
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.005961270252874001,
+      "dev_pearson": 0.8902164133278215,
+      "dev_spearman": 0.8879581475307932,
+      "seconds": 301.6
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.004877099409602916,
+      "dev_pearson": 0.8907752414364838,
+      "dev_spearman": 0.8889722226883323,
+      "seconds": 285.2
+    }
+  ],
+  "cross_distilroberta-s44": [
+    {
+      "epoch": 1,
+      "train_loss": 0.04574467911559786,
+      "dev_pearson": 0.8445215388768454,
+      "dev_spearman": 0.8610539028068339,
+      "seconds": 286.7
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.01883575060673538,
+      "dev_pearson": 0.8672687461520452,
+      "dev_spearman": 0.8650295732856159,
+      "seconds": 411.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.011889105388132924,
+      "dev_pearson": 0.880826235834556,
+      "dev_spearman": 0.8800552743464061,
+      "seconds": 279.8
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.007977023098555183,
+      "dev_pearson": 0.8786087708697944,
+      "dev_spearman": 0.8830765066453192,
+      "seconds": 256.3
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0061335839942248975,
+      "dev_pearson": 0.8847765421881644,
+      "dev_spearman": 0.8831290047648394,
+      "seconds": 283.7
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.004906778684256374,
+      "dev_pearson": 0.8843710665695507,
+      "dev_spearman": 0.882574760577033,
+      "seconds": 324.1
+    }
+  ]
+}

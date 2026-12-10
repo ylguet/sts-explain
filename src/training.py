@@ -37,7 +37,7 @@ from models.utils import load_config, resolve, set_seed
 from src.evaluation import evaluate, paired_bootstrap_test, pearson, spearman
 from src.preprocessing import load_processed
 
-NEURAL_TYPES = {"bi_encoder", "cross_encoder"}
+NEURAL_TYPES = {"bi_encoder", "cross_encoder", "alignment"}
 
 DEFAULT_TRAIN: dict[str, Any] = {
     "epochs": 4,
@@ -47,6 +47,7 @@ DEFAULT_TRAIN: dict[str, Any] = {
     "warmup_ratio": 0.1,
     "max_grad_norm": 1.0,
     "patience": 2,          # stop after this many epochs without dev improvement
+    "head_lr": None,        # learning rate for non-encoder parameters (None = same as lr)
 }
 
 
@@ -76,12 +77,18 @@ def train_neural(model: Any, train: pd.DataFrame, dev: pd.DataFrame, hp: dict[st
     target = torch.tensor(train["score"].to_numpy() / 5.0, dtype=torch.float32)
     dev_s1, dev_s2, dev_y = dev["s1"].tolist(), dev["s2"].tolist(), dev["score"].to_numpy()
 
-    params = [p for p in model.net.parameters() if p.requires_grad]
-    decay = [p for p in params if p.ndim >= 2]          # no weight decay on biases / LayerNorm
-    no_decay = [p for p in params if p.ndim < 2]
-    optimizer = torch.optim.AdamW(
-        [{"params": decay, "weight_decay": hp["weight_decay"]}, {"params": no_decay, "weight_decay": 0.0}],
-        lr=hp["lr"])
+    if hasattr(model, "prepare"):  # IDF table and calibration warm start (alignment model)
+        model.prepare(s1, s2, train["score"].to_numpy(), seed=seed)
+    named = [(n, p) for n, p in model.net.named_parameters() if p.requires_grad]
+    params = [p for _, p in named]
+    head_lr = hp["head_lr"] or hp["lr"]
+    groups = []
+    for is_encoder, lr in ((True, hp["lr"]), (False, head_lr)):
+        part = [(n, p) for n, p in named if n.startswith("encoder.") == is_encoder]
+        # No weight decay on biases, LayerNorm and scalar parameters (tau, calibration).
+        groups.append({"params": [p for _, p in part if p.ndim >= 2], "weight_decay": hp["weight_decay"], "lr": lr})
+        groups.append({"params": [p for _, p in part if p.ndim < 2], "weight_decay": 0.0, "lr": lr})
+    optimizer = torch.optim.AdamW([g for g in groups if g["params"]], lr=hp["lr"])
     steps_per_epoch = math.ceil(len(s1) / hp["batch_size"])
     total = steps_per_epoch * hp["epochs"]
     scheduler = get_linear_schedule_with_warmup(optimizer, int(hp["warmup_ratio"] * total), total)

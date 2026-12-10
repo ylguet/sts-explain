@@ -1,0 +1,14 @@
+# Day 3 tuning (dev set only). Cross-encoder M2: was its day-2 score limited by
+# too few epochs or too small a learning rate? 6 epochs, best epoch kept.
+base: configs/config.yaml
+train_on: stsb
+eval_on:
+  - [stsb, validation]
+train: &train {epochs: 6, batch_size: 16, weight_decay: 0.01, warmup_ratio: 0.1, max_grad_norm: 1.0, patience: 2}
+models:
+  - {name: cross_distilroberta_lr2e-5_6ep, type: cross_encoder, save: false,
+     params: {encoder: distilroberta-base, max_length: 256},
+     train: {<<: *train, lr: 2.0e-5}}
+  - {name: cross_distilroberta_lr4e-5_6ep, type: cross_encoder, save: false,
+     params: {encoder: distilroberta-base, max_length: 256},
+     train: {<<: *train, lr: 4.0e-5}}

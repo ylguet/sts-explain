@@ -1,0 +1,24 @@
+# Day 3 tuning (dev set only, the test set is not touched).
+# Bi-encoder M1b and alignment model M3 on MiniLM: learning rate grid.
+# Day 2 already gives bi_minilm at lr 2e-5.
+base: configs/config.yaml
+train_on: stsb
+eval_on:
+  - [stsb, validation]
+train: &train {epochs: 4, batch_size: 16, weight_decay: 0.01, warmup_ratio: 0.1, max_grad_norm: 1.0, patience: 2}
+models:
+  - {name: bi_minilm_lr1e-5, type: bi_encoder, save: false,
+     params: {encoder: sentence-transformers/all-MiniLM-L6-v2, pooling: mean},
+     train: {<<: *train, lr: 1.0e-5}}
+  - {name: bi_minilm_lr5e-5, type: bi_encoder, save: false,
+     params: {encoder: sentence-transformers/all-MiniLM-L6-v2, pooling: mean},
+     train: {<<: *train, lr: 5.0e-5}}
+  - {name: m3_minilm_lr1e-5, type: alignment, save: false,
+     params: {encoder: sentence-transformers/all-MiniLM-L6-v2, weighting: idf},
+     train: {<<: *train, lr: 1.0e-5, head_lr: 1.0e-3}}
+  - {name: m3_minilm_lr2e-5, type: alignment, save: false,
+     params: {encoder: sentence-transformers/all-MiniLM-L6-v2, weighting: idf},
+     train: {<<: *train, lr: 2.0e-5, head_lr: 1.0e-3}}
+  - {name: m3_minilm_lr5e-5, type: alignment, save: false,
+     params: {encoder: sentence-transformers/all-MiniLM-L6-v2, weighting: idf},
+     train: {<<: *train, lr: 5.0e-5, head_lr: 1.0e-3}}

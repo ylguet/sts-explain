@@ -1,7 +1,8 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 2 of 10.** Data pipeline, evaluation, non-neural baselines and the
-> bi-/cross-encoders are done.
+> Status: **day 3 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
+> evaluated over 3 seeds.
 > Sections marked *(todo)* are filled in on later days.
 
 ## Overview
@@ -70,7 +71,7 @@ Exploration (score distributions, lengths, word overlap vs score, PAWS):
 | M1a | Bi-encoder on DistilRoBERTa (82M): siamese encoder, mean pooling, cosine | done |
 | M1b | Bi-encoder on all-MiniLM-L6-v2 (23M, already sentence-trained) | done |
 | M2 | Cross-encoder on DistilRoBERTa: joint encoding, 2-layer regression head, sigmoid | done |
-| M3 | Alignment model (soft word alignment, IDF weights, learned calibration) | *(todo, day 3)* |
+| M3 | Alignment model on MiniLM: soft word alignment, IDF weights, learned calibration | done |
 
 Baseline similarities are unsupervised; a linear map to the 0-5 scale is fitted on STS-B
 train so that MAE and the `|pred - gold| > 1` error analysis are meaningful.
@@ -86,17 +87,47 @@ sigmoid gives a value in [0, 1].
 M1a and M2 share the same backbone (DistilRoBERTa), so their difference isolates the
 architecture (separate vs joint encoding).
 
+**Alignment model M3** (`AlignmentModel`, explainable by design). The two sentences are
+encoded separately (like the bi-encoder), then compared word by word:
+
+1. `S_ij = cos(a_i, b_j)`: similarity of every token of A with every token of B.
+2. `m_i = Σ_j softmax_j(S_ij / τ) · S_ij`: how well token `a_i` is matched in B (a soft
+   maximum; τ is learned, starting at 0.05).
+3. `P = Σ_i w_i m_i / Σ_i w_i` (A covered by B) and likewise `R` (B covered by A), with token
+   weights `w` = IDF computed on the training sentences, so rare content words count more
+   than "a" or "the". Special tokens and padding get weight 0.
+4. `raw = (P + R) / 2`, then `score = 5 · sigmoid(α (raw − β))`.
+
+Because `raw` is a weighted sum over tokens, each token's contribution is exact:
+`Σ contrib_a + Σ contrib_b = raw` (tested in `tests/test_model.py`), and the calibration is
+monotonic, so the explanation returned by `NeuralSTSModel.explain()` is faithful by
+construction. `α, β` start from a least-squares fit of `logit(score / 5)` on `raw` over 1,000
+training pairs; the non-encoder parameters (τ, α, β) use a learning rate of 1e-3.
+
 Training (`src/training.py: train_neural`): MSE loss on `score / 5`, AdamW (lr 2e-5,
 weight decay 0.01 except biases and LayerNorm), batch 16, 4 epochs, linear warm-up over
 10% of steps then linear decay, gradient clipping at 1.0. The epoch with the best
 validation Spearman is kept (early stopping, patience 2). These are the Sentence-BERT
-defaults (Reimers & Gurevych, 2019); tuning comes on day 3.
+defaults (Reimers & Gurevych, 2019).
+
+**Tuning** (`configs/tuning/`, dev set only, the test set is never used for selection):
+learning rate 1e-5 / 2e-5 / 5e-5 for M1b and M3, and 2e-5 / 4e-5 with 6 epochs for M2. The
+bi-encoder and M3 are insensitive to the learning rate (dev Spearman within 0.003), so they
+keep 2e-5; the cross-encoder improves from 0.879 to 0.885 with lr 4e-5 and up to 6 epochs.
+Full grid: `results/tuning.md`.
 
 ## Training
 
 ```bash
 python -m src.training --config configs/baseline.yaml   # B0, B1 (about 1 min)
-python -m src.training --config configs/neural.yaml     # M1a, M1b, M2
+python -m src.training --config configs/neural.yaml     # M1a, M1b, M2 (day-2 single seed)
+python -m src.training --config configs/tuning/tune_bi_m3.yaml   # learning-rate grids
+python -m src.training --config configs/tuning/tune_cross.yaml
+python -m src.training --config configs/final.yaml        # M1b + M3, 3 seeds (~50 min CPU)
+python -m src.training --config configs/final_cross.yaml  # M2, 3 seeds (~70 min CPU)
+python -m src.report tuning results/neural results/tune_bi_m3 results/tune_cross
+python -m src.report seeds results/final results/final_cross
+python -m src.report significance results/baseline results/neural results/final results/final_cross
 ```
 
 Training uses CUDA when available, otherwise the CPU. Apple-Silicon GPUs (MPS) are opt-in
@@ -123,25 +154,36 @@ Baseline results (Pearson [95% CI] / Spearman; PAWS: ROC-AUC):
 | GloVe avg | 0.548 [0.512, 0.585] / 0.609 | 0.466 [0.422, 0.508] / 0.470 | 0.632 / 0.555 | 0.480 |
 | GloVe SIF | **0.757** [0.736, 0.777] / 0.755 | **0.665** [0.632, 0.694] / 0.629 | **0.684** / 0.582 | 0.484 |
 
-Neural models (day 2, single seed; 3 seeds and tuning on day 3):
+Neural models, final configuration, **mean ± std over 3 seeds** (42, 43, 44); Pearson,
+PAWS: ROC-AUC:
 
 | Model | Params | STS-B dev | STS-B test | SICK test | PAWS test | ms / pair (CPU, batch 64) |
 |---|---|---|---|---|---|---|
-| M1a bi-encoder, DistilRoBERTa | 82M | 0.879 / 0.878 | 0.849 [0.835, 0.864] / 0.843 | 0.810 / 0.735 | 0.587 | 6.6 |
-| M1b bi-encoder, MiniLM | 23M | **0.898** / 0.895 | **0.860** [0.845, 0.875] / 0.855 | **0.838** / 0.780 | **0.600** | 1.7 |
-| M2 cross-encoder, DistilRoBERTa | 82M | 0.880 / 0.879 | 0.852 [0.836, 0.868] / 0.843 | 0.778 / 0.718 | 0.519 | 5.9 |
+| M1b bi-encoder, MiniLM | 23M | **0.898** ± 0.001 | **0.860** ± 0.002 | **0.839** ± 0.001 | 0.603 ± 0.007 | 2.4 |
+| M2 cross-encoder, DistilRoBERTa | 82M | 0.887 ± 0.003 | 0.859 ± 0.005 | 0.787 ± 0.005 | 0.521 ± 0.005 | 7.2 |
+| M3 alignment, MiniLM (explainable) | 23M | 0.888 ± 0.001 | 0.859 ± 0.001 | 0.827 ± 0.001 | **0.651** ± 0.004 | 2.6 |
+| M1a bi-encoder, DistilRoBERTa (day 2, 1 seed) | 82M | 0.879 | 0.849 | 0.810 | 0.587 | 6.6 |
 
-(Pearson / Spearman; brackets: 95% bootstrap CI. Full tables: `results/neural/metrics.md`,
-significance: `results/neural/significance.md`, learning curves: `results/neural/history.json`.)
+(Per-seed results with 95% bootstrap CIs: `results/final/metrics.md`,
+`results/final_cross/metrics.md`; summary: `results/seeds.md`; paired tests across all
+models: `results/significance.md`; learning curves: `history.json` in each run folder.)
 
-Observations so far:
-- All neural models beat the best baseline by about +0.19 Pearson on STS-B test (p < 0.001).
-- The three neural models are **not** significantly different from each other on STS-B test
-  (all p > 0.09). The cross-encoder does not yet show its usual advantage: its dev score was
-  still rising at epoch 3-4, so its learning rate and number of epochs are tuned on day 3.
-- The cross-encoder transfers worst to SICK (0.778) and is at chance on PAWS (0.519): fitting
-  STS-B does not teach sensitivity to word order. The bi-encoders are only slightly better
-  on PAWS (about 0.59-0.60).
+Observations:
+- All neural models beat the best baseline (GloVe SIF) by about +0.19 Pearson on STS-B test
+  (p < 0.001, paired bootstrap).
+- **RQ1:** on STS-B test the three tuned models are statistically tied (pairwise
+  p > 0.6): the explainable alignment model M3 loses nothing in accuracy (0.859 vs 0.860),
+  with the same size and speed as the bi-encoder. Seed variance is small (std ≤ 0.005), the
+  cross-encoder being the least stable.
+- The cross-encoder's usual advantage does not appear even after tuning. Likely causes:
+  DistilRoBERTa is a general model while MiniLM was already trained on sentence pairs,
+  and STS-B is small (5.7k pairs) for learning a joint head from scratch.
+- **PAWS:** M3 is the most sensitive to word order (AUC 0.651, 95% CI [0.639, 0.663], which
+  does not overlap the bi-encoder's [0.587, 0.612]). Token-level matching notices when a
+  word's context changes, whereas mean pooling averages it away. The cross-encoder is at
+  chance (0.52) and transfers worst to SICK (0.787): it overfits STS-B's style.
+- M3's dev Pearson is 0.01 below the bi-encoder but its Spearman is equal (0.894 vs 0.895):
+  the sigmoid calibration ranks pairs as well but compresses the extremes of the scale.
 
 Baseline observations:
 - SIF weighting gains +0.20 Pearson over plain GloVe averaging (p < 0.001, paired bootstrap):
@@ -180,20 +222,24 @@ sts-explain/
 │   └── scripts/download.py
 ├── models/
 │   ├── baseline.py          # Jaccard, TF-IDF, GloVe avg / SIF
-│   ├── advanced.py          # bi-encoder, cross-encoder (alignment model: day 3)
+│   ├── advanced.py          # bi-encoder, cross-encoder, alignment model (M3)
 │   └── utils.py             # seeding, config, tokeniser
 ├── src/
 │   ├── preprocessing.py
 │   ├── training.py
 │   ├── evaluation.py        # metrics, bootstrap CIs, paired tests
-│   └── inference.py         # load a checkpoint, validate input, score + timing
+│   ├── inference.py         # load a checkpoint, validate input, score + timing
+│   └── report.py            # tuning, multi-seed and cross-run significance tables
 ├── notebooks/
 │   ├── exploration.ipynb
 │   └── analysis.ipynb       # (day 7)
 ├── configs/
 │   ├── config.yaml          # shared paths, seed, evaluation settings
 │   ├── baseline.yaml
-│   └── neural.yaml
+│   ├── neural.yaml
+│   ├── final.yaml           # tuned M1b + M3, 3 seeds
+│   ├── final_cross.yaml     # tuned M2, 3 seeds
+│   └── tuning/              # learning-rate grids (dev set only)
 ├── results/                 # metrics, significance tables, figures
 ├── tests/                   # pytest unit tests
 ├── app.py                   # (day 8) Streamlit demo
@@ -221,4 +267,5 @@ Run the tests with `python -m pytest`.
 - Sanh et al. (2019). DistilBERT, a distilled version of BERT. arXiv:1910.01108.
 - Reimers & Gurevych (2019). Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP.
 - Wang et al. (2020). MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers. NeurIPS.
+- Zhang et al. (2020). BERTScore: Evaluating Text Generation with BERT. ICLR.
 - Koehn (2004). Statistical Significance Tests for Machine Translation Evaluation. EMNLP.

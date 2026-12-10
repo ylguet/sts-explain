@@ -130,3 +130,60 @@ def test_save_and_load_round_trip(tiny_models, tmp_path) -> None:
         loaded = NeuralSTSModel.load(tmp_path / model.kind, device="cpu")
         assert loaded.kind == model.kind
         assert np.allclose(before, loaded.predict(S1, S2), atol=1e-5)
+
+
+# --------------------------------------------------------------------------- alignment model (M3)
+@pytest.fixture(scope="module", params=["idf", "uniform", "learned"])
+def tiny_alignment(request):
+    pytest.importorskip("torch")
+    from models.advanced import NeuralSTSModel
+
+    try:
+        model = NeuralSTSModel("alignment", TINY, device="cpu", max_length=32, weighting=request.param)
+    except OSError:
+        pytest.skip("tiny test model not available offline")
+    model.prepare(S1, S2, Y)
+    return model
+
+
+def test_alignment_scores_shape_range_and_symmetry(tiny_alignment) -> None:
+    pred = tiny_alignment.predict(S1, S2, batch_size=3)
+    assert pred.shape == (len(S1),) and np.all((pred >= 0) & (pred <= 5))
+    assert np.allclose(pred, tiny_alignment.predict(S2, S1), atol=1e-5)  # (P + R) / 2 is symmetric
+
+
+def test_alignment_explanation_is_exact(tiny_alignment) -> None:
+    """Faithful by construction: token contributions add up to the raw score."""
+    e = tiny_alignment.explain(S1[1], S2[1])
+    total = e["contrib_a"].sum() + e["contrib_b"].sum()
+    assert total == pytest.approx(e["raw"], abs=1e-5)
+    assert e["weight_a"].sum() == pytest.approx(1.0, abs=1e-5)
+    assert len(e["tokens_a"]) == len(e["contrib_a"]) == e["sim_matrix"].shape[0]
+    assert len(e["tokens_b"]) == len(e["contrib_b"]) == e["sim_matrix"].shape[1]
+    assert e["score"] == pytest.approx(float(tiny_alignment.predict([S1[1]], [S2[1]])[0]), abs=1e-4)
+    assert "[CLS]" not in e["tokens_a"] and "[SEP]" not in e["tokens_b"]  # special tokens ignored
+
+
+def test_idf_gives_rare_tokens_more_weight(tiny_alignment) -> None:
+    net = tiny_alignment.net
+    if net.weighting != "idf":
+        pytest.skip("idf only")
+    saved = net.idf.clone()
+    net.fit_idf([[5, 6], [5, 7], [5, 8]])  # token 5 in every sentence, 6 in one, 9 never
+    assert net.idf[6] > net.idf[5] and net.idf[9] >= net.idf[6]
+    net.idf.copy_(saved)
+
+
+def test_alignment_save_and_load_round_trip(tiny_alignment, tmp_path) -> None:
+    from models.advanced import NeuralSTSModel
+
+    before = tiny_alignment.predict(S1, S2)
+    tiny_alignment.save(tmp_path / "m3")
+    loaded = NeuralSTSModel.load(tmp_path / "m3", device="cpu")
+    assert loaded.net.weighting == tiny_alignment.net.weighting
+    assert np.allclose(before, loaded.predict(S1, S2), atol=1e-5)
+
+
+def test_explain_rejects_other_models(tiny_models) -> None:
+    with pytest.raises(ValueError):
+        tiny_models[0].explain("a", "b")

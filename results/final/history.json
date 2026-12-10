@@ -1,0 +1,175 @@
+{
+  "bi_minilm-s42": [
+    {
+      "epoch": 1,
+      "train_loss": 0.023976986743874995,
+      "dev_pearson": 0.896318302338957,
+      "dev_spearman": 0.8928548911562393,
+      "seconds": 155.8
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.01651684352371539,
+      "dev_pearson": 0.8979013680395834,
+      "dev_spearman": 0.8948489681623126,
+      "seconds": 134.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.01297106662522532,
+      "dev_pearson": 0.8977343049987544,
+      "dev_spearman": 0.8948341126121339,
+      "seconds": 155.1
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.011101557340352935,
+      "dev_pearson": 0.8972459635708789,
+      "dev_spearman": 0.8941463078927624,
+      "seconds": 157.9
+    }
+  ],
+  "bi_minilm-s43": [
+    {
+      "epoch": 1,
+      "train_loss": 0.02393470589640219,
+      "dev_pearson": 0.8966393637290881,
+      "dev_spearman": 0.8934425628545887,
+      "seconds": 156.6
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.016527168418826007,
+      "dev_pearson": 0.8978947173474766,
+      "dev_spearman": 0.8950063075052359,
+      "seconds": 162.3
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.012686831336624982,
+      "dev_pearson": 0.8977943760354529,
+      "dev_spearman": 0.8951062670902533,
+      "seconds": 155.8
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.0110241257473409,
+      "dev_pearson": 0.8977685753875182,
+      "dev_spearman": 0.894956843488671,
+      "seconds": 160.2
+    }
+  ],
+  "bi_minilm-s44": [
+    {
+      "epoch": 1,
+      "train_loss": 0.023845860520664716,
+      "dev_pearson": 0.8970510917871797,
+      "dev_spearman": 0.8944040006348171,
+      "seconds": 176.2
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.016512285544946582,
+      "dev_pearson": 0.8963438885896823,
+      "dev_spearman": 0.89344200335063,
+      "seconds": 173.8
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.012453604563261991,
+      "dev_pearson": 0.8966926369614678,
+      "dev_spearman": 0.8937044484747565,
+      "seconds": 177.9
+    }
+  ],
+  "m3_minilm-s42": [
+    {
+      "epoch": 1,
+      "train_loss": 0.02549815908888308,
+      "dev_pearson": 0.8837081831820495,
+      "dev_spearman": 0.8875709081442851,
+      "seconds": 179.7
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.016947001329015325,
+      "dev_pearson": 0.8860890533743626,
+      "dev_spearman": 0.8914912970407924,
+      "seconds": 168.5
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.013835540877430797,
+      "dev_pearson": 0.886505583569948,
+      "dev_spearman": 0.8927749070683083,
+      "seconds": 207.1
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.012087310546309966,
+      "dev_pearson": 0.8871587712141893,
+      "dev_spearman": 0.8931679551621602,
+      "seconds": 168.8
+    }
+  ],
+  "m3_minilm-s43": [
+    {
+      "epoch": 1,
+      "train_loss": 0.02517737822570637,
+      "dev_pearson": 0.8861302149353998,
+      "dev_spearman": 0.8897160109577387,
+      "seconds": 177.8
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.016944464309146257,
+      "dev_pearson": 0.8892540680215456,
+      "dev_spearman": 0.8940802694348543,
+      "seconds": 172.5
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.013717586897882302,
+      "dev_pearson": 0.8888896132462101,
+      "dev_spearman": 0.8945616224886216,
+      "seconds": 175.6
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.011986814200596399,
+      "dev_pearson": 0.8886170311365957,
+      "dev_spearman": 0.8945123829469518,
+      "seconds": 164.1
+    }
+  ],
+  "m3_minilm-s44": [
+    {
+      "epoch": 1,
+      "train_loss": 0.02515349824357183,
+      "dev_pearson": 0.8849488940784098,
+      "dev_spearman": 0.8889856524102759,
+      "seconds": 241.2
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.016781874467991814,
+      "dev_pearson": 0.8876241462000282,
+      "dev_spearman": 0.8927254074942034,
+      "seconds": 173.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.013398375241503287,
+      "dev_pearson": 0.8875069645185023,
+      "dev_spearman": 0.8937372050559861,
+      "seconds": 210.1
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.011919534966709609,
+      "dev_pearson": 0.8876280417486934,
+      "dev_spearman": 0.8938031358768154,
+      "seconds": 219.5
+    }
+  ]
+}
