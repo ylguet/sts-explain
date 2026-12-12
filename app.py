@@ -7,6 +7,8 @@ Checkpoints are read from ``models/checkpoints`` (or ``$STS_CHECKPOINTS``).
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -15,19 +17,26 @@ from src.demo import (EXAMPLES, METHOD_INFO, METHOD_QUALITY, alignment_table, av
 from src.explain import SIGNED, explain_pair
 from src.inference import InvalidInputError, load_model, predict_pair, validate_pair
 
+if TYPE_CHECKING:
+    from models.advanced import NeuralSTSModel
+    from src.demo import DemoModel
+
 st.set_page_config(page_title="Explainable STS", layout="wide")
 
 
 @st.cache_resource(show_spinner="Loading model…")
-def get_model(checkpoint: str):
+def get_model(checkpoint: str) -> NeuralSTSModel:
+    """Load a checkpoint once per server process (cached across reruns)."""
     return load_model(checkpoint)
 
 
-def ckpt(model) -> str:
+def ckpt(model: DemoModel) -> str:
+    """Full checkpoint path of a demo model."""
     return str(checkpoint_dir() / model.checkpoint)
 
 
 def set_example() -> None:
+    """Copy the chosen example pair into the two text boxes."""
     name = st.session_state.example
     for ex_name, s1, s2 in EXAMPLES:
         if ex_name == name:

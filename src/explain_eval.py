@@ -116,6 +116,7 @@ def run_faithfulness(cfg: dict[str, Any], out_dir: Path) -> pd.DataFrame:
 
 
 def faithfulness_table(df: pd.DataFrame, n_boot: int = 1000) -> str:
+    """Markdown table of comprehensiveness and sufficiency per model and method, with 95% CIs."""
     lines = ["## Faithfulness (ERASER AOPC over 10/20/30/50% of words, STS-B test, 100 pairs)", "",
              "Comprehensiveness: score drop when the top words are deleted (higher = more faithful). "
              "Sufficiency: score drop when *only* the top words are kept (lower = more faithful). "
@@ -175,6 +176,7 @@ def plausibility_scores(attr: np.ndarray, human: np.ndarray, signed: bool) -> di
 
 
 def run_plausibility(cfg: dict[str, Any], out_dir: Path) -> pd.DataFrame:
+    """Score every method against e-SNLI human highlights; returns one row per pair and method."""
     pcfg = cfg["plausibility"]
     pairs = esnli_pairs(resolve(pcfg["raw"]), pcfg["n_per_class"], cfg["seed"])
     kwargs = cfg.get("method_params", {})
@@ -209,6 +211,7 @@ def run_plausibility(cfg: dict[str, Any], out_dir: Path) -> pd.DataFrame:
 
 
 def plausibility_table(df: pd.DataFrame, n_boot: int = 1000) -> str:
+    """Markdown table of AUPRC and R-precision per model and method, with 95% CIs."""
     n = df.pair_id.nunique()
     lines = [f"## Plausibility (e-SNLI test, {n} contradiction + neutral pairs with human highlights)", "",
              "Do the words a method says *lower* similarity match the words humans highlighted? "
@@ -229,6 +232,7 @@ def plausibility_table(df: pd.DataFrame, n_boot: int = 1000) -> str:
 
 # ---------------------------------------------------------------- main
 def run(config_path: str, parts: tuple[str, ...] = ("faithfulness", "plausibility")) -> Path:
+    """Run the selected evaluation parts from a config and write their tables."""
     cfg = load_config(config_path)
     set_seed(cfg["seed"])
     out_dir = resolve(cfg["paths"]["results_dir"]) / cfg.get("output", "explanations")
@@ -251,6 +255,7 @@ def run(config_path: str, parts: tuple[str, ...] = ("faithfulness", "plausibilit
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point."""
     parser = argparse.ArgumentParser(description="Faithfulness and plausibility of explanations.")
     parser.add_argument("--config", required=True, help="e.g. configs/explain_eval.yaml")
     parser.add_argument("--only", choices=["faithfulness", "plausibility"], help="run one part only")

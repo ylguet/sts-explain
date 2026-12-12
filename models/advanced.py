@@ -197,6 +197,7 @@ class AlignmentModel(nn.Module):
 
     @property
     def tau(self) -> torch.Tensor:
+        """Alignment temperature (stored as a log so it stays positive)."""
         return self.log_tau.exp()
 
     def fit_idf(self, token_id_lists: list[list[int]]) -> None:

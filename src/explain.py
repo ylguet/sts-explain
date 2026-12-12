@@ -74,6 +74,7 @@ class Explanation:
         return np.concatenate([self.attr_a, self.attr_b])
 
     def to_record(self) -> dict[str, Any]:
+        """JSON-serialisable form of the explanation (rounded attributions)."""
         return {"method": self.method, "model": self.model, "words_a": self.words_a, "words_b": self.words_b,
                 "attr_a": [round(float(x), 6) for x in self.attr_a],
                 "attr_b": [round(float(x), 6) for x in self.attr_b],
@@ -128,7 +129,8 @@ def _encode_single(model: NeuralSTSModel, text: str) -> tuple[dict[str, torch.Te
     return {k: v.to(model.device) for k, v in enc.items()}, offsets
 
 
-def _encode_pair(model: NeuralSTSModel, s1: str, s2: str):
+def _encode_pair(model: NeuralSTSModel, s1: str, s2: str
+                 ) -> tuple[dict[str, torch.Tensor], list[int | None], list[tuple[int, int]]]:
     """Tokenised pair (cross-encoder) and, per token, (sentence 0/1 or None, offsets)."""
     enc = model.tokenizer([s1], [s2], truncation=True, max_length=model.max_length, return_tensors="pt",
                           return_offsets_mapping=True)
@@ -205,6 +207,7 @@ def integrated_gradients(model: NeuralSTSModel, s1: str, s2: str, steps: int = 3
     alphas = ((torch.arange(steps, dtype=torch.float32) + 0.5) / steps).view(-1, 1, 1).to(model.device)
 
     def expand(enc: dict[str, torch.Tensor], x: torch.Tensor) -> dict[str, torch.Tensor]:
+        """Repeat the encoding for a batch of interpolated embeddings."""
         out = {k: v.expand(x.shape[0], -1) for k, v in enc.items()}
         out["inputs_embeds"] = x
         return out
@@ -474,6 +477,7 @@ def agreement_report(records: list[dict[str, Any]], cfg: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point."""
     parser = argparse.ArgumentParser(description="Explain STS predictions with several methods.")
     parser.add_argument("--config", required=True, help="e.g. configs/explain.yaml")
     args = parser.parse_args(argv)

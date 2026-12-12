@@ -22,6 +22,7 @@ from src.explain import SIGNED, Explanation
 
 @dataclass(frozen=True)
 class DemoModel:
+    """A model offered in the demo: label, checkpoint folder and allowed explanation methods."""
     label: str
     checkpoint: str          # folder name inside the checkpoint directory
     methods: tuple[str, ...]

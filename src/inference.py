@@ -16,8 +16,12 @@ import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from models.utils import resolve
+
+if TYPE_CHECKING:
+    from models.advanced import NeuralSTSModel
 
 MAX_CHARS = 1000      # longer inputs are rejected with a clear message
 
@@ -57,7 +61,7 @@ def validate_pair(s1: object, s2: object, max_chars: int = MAX_CHARS) -> tuple[s
 
 
 @lru_cache(maxsize=4)
-def load_model(checkpoint: str, device: str = "auto"):  # -> NeuralSTSModel
+def load_model(checkpoint: str, device: str = "auto") -> NeuralSTSModel:
     """Load a checkpoint once and keep it in memory (the demo calls this on every request)."""
     from models.advanced import NeuralSTSModel
 
@@ -81,6 +85,7 @@ def predict_pair(s1: str, s2: str, checkpoint: str, device: str = "auto") -> Pre
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point: score one pair and print the result."""
     parser = argparse.ArgumentParser(description="Score one sentence pair (0-5).")
     parser.add_argument("--model", required=True, help="checkpoint folder, e.g. models/checkpoints/bi_minilm")
     parser.add_argument("--s1", required=True)

@@ -80,6 +80,7 @@ def download(name: str, force: bool = False) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point: download the requested datasets."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("names", nargs="*", help=f"datasets to fetch (default: all of {list(SOURCES)})")
     parser.add_argument("--force", action="store_true", help="re-download existing files")

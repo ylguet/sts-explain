@@ -261,6 +261,7 @@ def significance_table(gold: np.ndarray, preds: dict[str, np.ndarray], n_boot: i
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point: train and evaluate the models of a config."""
     parser = argparse.ArgumentParser(description="Train and evaluate models from a config.")
     parser.add_argument("--config", required=True, help="e.g. configs/baseline.yaml")
     args = parser.parse_args(argv)

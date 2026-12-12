@@ -278,6 +278,7 @@ def robustness_table(run_dirs: list[str], fig_path: Path | None = None) -> str:
     seeds = {name: len(dfs) for name, dfs in preds.items()}
 
     def fmt(cols: list[str], header: list[str], digits: int = 3, pct: set[str] = frozenset()) -> list[str]:
+        """Markdown rows of the given columns, formatted as percentages, biases or numbers."""
         lines = ["| Model | seeds | " + " | ".join(header) + " |", "|---|---|" + "---|" * len(cols)]
         for name, row in table.iterrows():
             cells = [f"{100 * row[c]:.1f}%" if c in pct else f"{row[c]:+.2f}" if "bias" in c else
@@ -338,6 +339,7 @@ def _plot_paws(preds: dict[str, list["pd.DataFrame"]], path: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point: build the report named by the first argument."""
     argv = argv if argv is not None else sys.argv[1:]
     if not argv or argv[0] not in {"tuning", "seeds", "significance", "robustness",
                                        "final-significance", "ablation"}:

@@ -1,6 +1,6 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 9 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 10 of 10, complete.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
 > evaluated over 3 seeds; four post-hoc explanation methods are evaluated for
 > faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on SICK and
@@ -587,6 +587,7 @@ sts-explain/
 ├── tests/                   # pytest unit tests
 ├── report/                  # report source: report.md, references.bib, style.css, build.sh
 ├── report.pdf               # technical report
+├── presentation/            # video plan: timing, demo steps, recording checklist
 ├── app.py                   # Streamlit demo
 ├── Dockerfile               # demo image (CPU)
 ├── requirements.txt

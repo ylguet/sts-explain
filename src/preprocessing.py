@@ -137,6 +137,7 @@ def load_processed(dataset: str, split: str, processed_dir: str | Path = "data/p
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point: preprocess every raw dataset."""
     parser = argparse.ArgumentParser(description="Normalise raw datasets into data/processed.")
     parser.add_argument("--config", default="configs/config.yaml")
     args = parser.parse_args(argv)

@@ -87,6 +87,7 @@ def stem(word: str) -> str:
 
 
 def words(text: str) -> list[str]:
+    """Word and punctuation tokens of a sentence."""
     return WORD_RE.findall(text)
 
 
@@ -104,10 +105,12 @@ def content_words(text: str) -> list[str]:
 
 
 def has_negation(text: str) -> bool:
+    """True if the sentence contains a negation word or an n't contraction."""
     return any(w.lower() in NEGATION or w.lower().endswith("n't") for w in words(text))
 
 
 def numbers(text: str) -> set[str]:
+    """Numbers in a sentence, as digits or number words."""
     found = {n.replace(",", "") for n in NUMBER_RE.findall(text)}
     found |= {w.lower() for w in words(text) if w.lower() in NUMBER_WORDS - {"both", "single", "couple", "half"}}
     return found
@@ -130,6 +133,7 @@ def proper_names(text: str) -> set[str]:
 
 
 def jaccard(a: list[str], b: list[str]) -> float:
+    """Jaccard overlap of two token lists (1.0 when both are empty)."""
     sa, sb = set(a), set(b)
     return len(sa & sb) / len(sa | sb) if sa | sb else 1.0
 
@@ -246,6 +250,7 @@ def category_table(tagged: dict[str, pd.DataFrame], focus: str) -> str:
 
 
 def direction_table(tagged: dict[str, pd.DataFrame]) -> str:
+    """Markdown table: errors per model, split into over- and under-ratings."""
     lines = ["| Model | Errors | Over-rated | Under-rated | Mean signed error on errors |", "|---|---|---|---|---|"]
     for m, t in tagged.items():
         e = t[t.error]
@@ -270,6 +275,7 @@ def gold_bin_table(tagged: dict[str, pd.DataFrame]) -> str:
 
 
 def genre_table(tagged: dict[str, pd.DataFrame]) -> str:
+    """Markdown table: error rate per STS-B genre and model."""
     genres = sorted(next(iter(tagged.values())).genre.unique())
     lines = ["| Model | " + " | ".join(genres) + " |", "|---" * (len(genres) + 1) + "|"]
     for m, t in tagged.items():
@@ -324,6 +330,7 @@ def rule_check(labels: list[dict[str, Any]], d: pd.DataFrame) -> str:
 
 
 def manual_table(labels: list[dict[str, Any]], d: pd.DataFrame) -> str:
+    """Markdown table: counts and mean signed error of the hand-labelled causes."""
     counts = Counter(lab for item in labels for lab in item["labels"])
     n = len(labels)
     known = d.set_index("pair_id")
@@ -336,6 +343,7 @@ def manual_table(labels: list[dict[str, Any]], d: pd.DataFrame) -> str:
 
 
 def worst_examples(d: pd.DataFrame, n: int, labels: dict[str, list[str]]) -> str:
+    """Markdown table of the n largest errors with tags, hand labels and M3's most negative word."""
     lines = ["| Gold | M3 | S1 | S2 | Rule tags | Hand label | M3's most negative word |", "|---|---|---|---|---|---|---|"]
     for _, r in d[d.error].reindex(d[d.error].err.abs().sort_values(ascending=False).index).head(n).iterrows():
         tags = ", ".join(t for t in (*TAGS, "other") if r[t])
@@ -347,6 +355,7 @@ def worst_examples(d: pd.DataFrame, n: int, labels: dict[str, list[str]]) -> str
 
 # ---------------------------------------------------------------- figures
 def plot_categories(tagged: dict[str, pd.DataFrame], path: Path) -> Path:
+    """Bar chart of the error rate per phenomenon and model; returns the saved path."""
     import matplotlib.pyplot as plt
 
     tags = ["negation", "numbers", "word_order", "one_word_swap", "entity", "length"]
@@ -375,6 +384,7 @@ def plot_categories(tagged: dict[str, pd.DataFrame], path: Path) -> Path:
 
 
 def plot_overlap_error(d: pd.DataFrame, path: Path) -> Path:
+    """Error rate and signed error as a function of word overlap; returns the saved path."""
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
@@ -421,6 +431,7 @@ def case_studies(d: pd.DataFrame, tags: list[str]) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------- main
 def run(config_path: str) -> Path:
+    """Run the whole error analysis from a config and write tables, CSV and figures."""
     from models.advanced import NeuralSTSModel
     from src.explain import explain_pair
     from src.explain_plots import plot_alignment_matrix, plot_examples
@@ -506,6 +517,7 @@ def run(config_path: str) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--config", default="configs/error_analysis.yaml")
     run(p.parse_args(argv).config)

@@ -73,6 +73,7 @@ class JaccardBaseline(BaselineModel):
     name = "jaccard"
 
     def raw_similarity(self, s1: Sequence[str], s2: Sequence[str]) -> np.ndarray:
+        """Jaccard overlap of the two word sets, one value per pair."""
         sims = []
         for a, b in zip(s1, s2):
             ta, tb = set(tokenize(a)), set(tokenize(b))
@@ -97,6 +98,7 @@ class TfidfBaseline(BaselineModel):
         self.vectorizer.fit(list(s1) + list(s2))
 
     def raw_similarity(self, s1: Sequence[str], s2: Sequence[str]) -> np.ndarray:
+        """Cosine of the two TF-IDF vectors, one value per pair."""
         a = self.vectorizer.transform(list(s1))
         b = self.vectorizer.transform(list(s2))
         # Rows are L2-normalised by TfidfVectorizer, so the dot product is the cosine.
@@ -175,6 +177,7 @@ class GloveBaseline(BaselineModel):
         return emb
 
     def raw_similarity(self, s1: Sequence[str], s2: Sequence[str]) -> np.ndarray:
+        """Cosine of the two sentence embeddings (average or SIF), one value per pair."""
         return cosine_rows(self.embed(s1), self.embed(s2))
 
 
