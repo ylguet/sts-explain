@@ -1,13 +1,13 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 8 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 9 of 10.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
 > evaluated over 3 seeds; four post-hoc explanation methods are evaluated for
 > faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on SICK and
 > PAWS; ablations and the final, multiple-comparison-corrected significance tests are done;
 > the errors are analysed by phenomenon, by hand and through M3's explanations; a Streamlit
-> demo and a Docker image serve the three final models with their explanations.
-> Sections marked *(todo)* are filled in on later days.
+> demo and a Docker image serve the three final models with their explanations; the
+> technical report is in [`report.pdf`](report.pdf).
 
 ## Overview
 
@@ -585,6 +585,8 @@ sts-explain/
 │   └── ablation/            # day-6 ablations and their explanation check
 ├── results/                 # metrics, significance tables, figures
 ├── tests/                   # pytest unit tests
+├── report/                  # report source: report.md, references.bib, style.css, build.sh
+├── report.pdf               # technical report
 ├── app.py                   # Streamlit demo
 ├── Dockerfile               # demo image (CPU)
 ├── requirements.txt
@@ -594,9 +596,33 @@ sts-explain/
 
 Run the tests with `python -m pytest`.
 
+## Report
+
+The technical report ([`report.pdf`](report.pdf), 9 pages plus references) covers the
+method, all experiments with significance tests, the ablations and a 3-page error
+analysis. It is written in Markdown (`report/report.md`, bibliography in
+`report/references.bib`) and built with pandoc and headless Chrome:
+
+```bash
+report/build.sh        # needs pandoc >= 3 and Google Chrome (set CHROME=... for Chromium)
+```
+
 ## Future Work
 
-*(todo)*
+- **Stop decisive words from being averaged away.** M3 notices the words that differ
+  (93% of them get a negative contribution on its over-rated errors) but they cost only
+  0.4 points when 1.5 are needed. A learned penalty for unmatched content words, or a
+  min-style aggregation next to the mean, targets negation, antonyms and changed
+  participants directly.
+- **Teach word order.** Train or fine-tune on PAWS (or with word-swap augmentations) and add
+  position-aware alignment features, since no model trained on STS-B alone separates
+  PAWS non-paraphrases.
+- **Phrase-level alignment.** Align parser chunks as in interpretable STS (Agirre et al.,
+  2016) to explain constructions such as "not just ... excellent" that no single word carries.
+- **A stronger cross-encoder.** Use a cross-encoder pre-trained on sentence pairs, check
+  whether RQ1 still holds, and distil it into M3.
+- **Human evaluation** of the explanations in the demo, instead of e-SNLI highlights as a
+  proxy, and an extension to multilingual STS.
 
 ## References
 
@@ -619,3 +645,10 @@ Run the tests with `python -m pytest`.
 - Ribeiro, Singh & Guestrin (2016). "Why Should I Trust You?": Explaining the Predictions of Any Classifier. KDD.
 - Sundararajan, Taly & Yan (2017). Axiomatic Attribution for Deep Networks. ICML.
 - Koehn (2004). Statistical Significance Tests for Machine Translation Evaluation. EMNLP.
+- Agirre et al. (2012). SemEval-2012 Task 6: A Pilot on Semantic Textual Similarity. *SEM.
+- Agirre et al. (2016). SemEval-2016 Task 2: Interpretable Semantic Textual Similarity. SemEval.
+- Holm (1979). A Simple Sequentially Rejective Multiple Test Procedure. Scandinavian Journal of Statistics.
+- Jacovi & Goldberg (2020). Towards Faithfully Interpretable NLP Systems: How Should We Define and Evaluate Faithfulness? ACL.
+- Kusner et al. (2015). From Word Embeddings to Document Distances. ICML.
+- Sultan, Bethard & Sumner (2014). Back to Basics for Monolingual Alignment. TACL.
+- Wiegreffe & Pinter (2019). Attention is not not Explanation. EMNLP.
