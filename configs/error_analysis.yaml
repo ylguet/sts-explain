@@ -1,0 +1,24 @@
+# Day 7: error analysis of the final models on STS-B test.
+base: configs/config.yaml
+output: error_analysis        # -> results/error_analysis/
+
+dataset: stsb
+split: test
+focus: m3_minilm              # the model whose errors are analysed in depth
+
+models:                       # name -> directory of its predictions (seeds are averaged)
+  glove_sif: results/baseline/predictions
+  bi_minilm: results/final/predictions
+  cross_distilroberta: results/final_cross/predictions
+  m3_minilm: results/final/predictions
+
+explain_model: {name: m3_minilm, checkpoint: models/checkpoints/m3_minilm-s42}
+labels: configs/error_labels.yaml   # hand labels of the largest M3 errors
+
+# Figures of the largest error of each phenomenon (results/figures/explain_error_<tag>.png).
+case_tags: [negation, numbers, lexical_trap, paraphrase]
+case_models:
+  - {name: m3_minilm, checkpoint: models/checkpoints/m3_minilm-s42, method: alignment}
+  - {name: m3_minilm, checkpoint: models/checkpoints/m3_minilm-s42, method: occlusion}
+  - {name: bi_minilm, checkpoint: models/checkpoints/bi_minilm-s42, method: occlusion}
+  - {name: cross_distilroberta, checkpoint: models/checkpoints/cross_distilroberta-s42, method: occlusion}

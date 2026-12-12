@@ -1,0 +1,74 @@
+# Day 7: hand labels of the 70 largest M3 errors on STS-B test (3-seed mean predictions).
+# Read with gold, M3/bi/cross scores side by side; a pair can have several causes.
+# Causes: negation / polarity; antonym (opposite direction); different participant or attribute; different action; numbers; extra or missing information; shared frame, different content; same topic, different claim; role reversal; paraphrase missed; questionable gold
+errors:
+  - {pair_id: stsb-test-857, labels: ["negation / polarity", "shared frame, different content"], note: "'not just good, excellent' reverses the judgement; every word of S1 is matched in S2"}
+  - {pair_id: stsb-test-657, labels: ["paraphrase missed", "questionable gold"], note: "'two things to consider' vs 'two possible causes' is at most loosely related; 4.0 looks high"}
+  - {pair_id: stsb-test-551, labels: ["different action"]}
+  - {pair_id: stsb-test-869, labels: ["paraphrase missed", "questionable gold"], note: "related advice but not equivalent; 5.0 looks high"}
+  - {pair_id: stsb-test-708, labels: ["negation / polarity", "extra or missing information"]}
+  - {pair_id: stsb-test-803, labels: ["negation / polarity"]}
+  - {pair_id: stsb-test-840, labels: ["negation / polarity"]}
+  - {pair_id: stsb-test-1344, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-1368, labels: ["different participant or attribute", "shared frame, different content"]}
+  - {pair_id: stsb-test-1181, labels: ["antonym (opposite direction)"], note: "higher/lower and afternoon/morning are near neighbours in embedding space"}
+  - {pair_id: stsb-test-820, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-748, labels: ["shared frame, different content", "different action"]}
+  - {pair_id: stsb-test-858, labels: ["paraphrase missed", "extra or missing information"]}
+  - {pair_id: stsb-test-769, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-1194, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-542, labels: ["different action"]}
+  - {pair_id: stsb-test-720, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-1142, labels: ["questionable gold"], note: "same event (UK girl = British girl, drownings in Portugal); 2.2 looks low"}
+  - {pair_id: stsb-test-1200, labels: ["shared frame, different content", "different action"]}
+  - {pair_id: stsb-test-225, labels: ["different participant or attribute", "different action"]}
+  - {pair_id: stsb-test-660, labels: ["same topic, different claim"]}
+  - {pair_id: stsb-test-304, labels: ["questionable gold"], note: "near paraphrase (viewed from a passenger vehicle = shot from a car); 2.2 looks low"}
+  - {pair_id: stsb-test-24, labels: ["extra or missing information"]}
+  - {pair_id: stsb-test-175, labels: ["different action"]}
+  - {pair_id: stsb-test-788, labels: ["negation / polarity", "same topic, different claim"]}
+  - {pair_id: stsb-test-1263, labels: ["role reversal"], note: "S1: police kill Taliban; S2: both sides killed"}
+  - {pair_id: stsb-test-257, labels: ["extra or missing information"]}
+  - {pair_id: stsb-test-1115, labels: ["extra or missing information"]}
+  - {pair_id: stsb-test-243, labels: ["different action"]}
+  - {pair_id: stsb-test-640, labels: ["antonym (opposite direction)", "same topic, different claim"]}
+  - {pair_id: stsb-test-1238, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-806, labels: ["same topic, different claim"]}
+  - {pair_id: stsb-test-669, labels: ["negation / polarity"]}
+  - {pair_id: stsb-test-979, labels: ["numbers", "extra or missing information"]}
+  - {pair_id: stsb-test-1191, labels: ["antonym (opposite direction)"]}
+  - {pair_id: stsb-test-744, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-821, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-700, labels: ["negation / polarity"]}
+  - {pair_id: stsb-test-1144, labels: ["different participant or attribute", "numbers"]}
+  - {pair_id: stsb-test-1070, labels: ["same topic, different claim"]}
+  - {pair_id: stsb-test-809, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-834, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-1085, labels: ["antonym (opposite direction)", "numbers"]}
+  - {pair_id: stsb-test-740, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-439, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-69, labels: ["different action"]}
+  - {pair_id: stsb-test-642, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-761, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-1053, labels: ["extra or missing information", "same topic, different claim"]}
+  - {pair_id: stsb-test-1241, labels: ["antonym (opposite direction)"]}
+  - {pair_id: stsb-test-910, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-722, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-1372, labels: ["same topic, different claim"]}
+  - {pair_id: stsb-test-866, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-300, labels: ["different action"]}
+  - {pair_id: stsb-test-830, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-494, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-734, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-1171, labels: ["different action"]}
+  - {pair_id: stsb-test-1228, labels: ["different action"]}
+  - {pair_id: stsb-test-620, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-48, labels: ["different participant or attribute"]}
+  - {pair_id: stsb-test-1145, labels: ["different participant or attribute", "numbers"]}
+  - {pair_id: stsb-test-1337, labels: ["paraphrase missed"]}
+  - {pair_id: stsb-test-332, labels: ["numbers", "extra or missing information"]}
+  - {pair_id: stsb-test-846, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-753, labels: ["shared frame, different content"]}
+  - {pair_id: stsb-test-1341, labels: ["different action"]}
+  - {pair_id: stsb-test-375, labels: ["different action", "numbers"]}
+  - {pair_id: stsb-test-28, labels: ["different participant or attribute"]}

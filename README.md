@@ -1,10 +1,11 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 6 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 7 of 10.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
 > evaluated over 3 seeds; four post-hoc explanation methods are evaluated for
 > faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on SICK and
-> PAWS; ablations and the final, multiple-comparison-corrected significance tests are done.
+> PAWS; ablations and the final, multiple-comparison-corrected significance tests are done;
+> the errors are analysed by phenomenon, by hand and through M3's explanations.
 > Sections marked *(todo)* are filled in on later days.
 
 ## Overview
@@ -426,6 +427,73 @@ Observations:
   much worse in-domain but better on PAWS (0.68 AUC for max). Pooling choices that keep
   more token-specific signal notice reordering, at a large cost in calibration.
 
+## Error analysis
+
+```bash
+python -m src.error_analysis --config configs/error_analysis.yaml
+```
+
+An error is a STS-B test pair whose prediction (averaged over the 3 seeds) is more than 1
+point from the gold score. Every pair gets rule-based phenomenon tags (negation in one
+sentence, different numbers, one-word substitution, different proper names, length
+mismatch, same words in another order). The 70 largest M3 errors are also labelled by hand
+(`configs/error_labels.yaml`) with causes the rules cannot see. M3's exact explanation is
+computed for every pair to see *why* it is wrong. Full tables: `results/error_analysis/error_analysis.md`.
+All 364 M3 errors with tags and explanation statistics: `errors.csv`. Walk-through:
+`notebooks/analysis.ipynb`.
+
+| Model | Errors | Over-rated | Under-rated | Error rate: negation (53 pairs) | different numbers (266) | one-word swap (153) |
+|---|---|---|---|---|---|---|
+| GloVe SIF | 506 (37%) | 301 | 205 | 55% | 33% | 40% |
+| Bi-encoder | 289 (21%) | 229 | 60 | 40% | 22% | 21% |
+| Cross-encoder | 236 (17%) | 119 | 117 | 32% | 14% | 22% |
+| M3 alignment | 364 (26%) | 328 | 36 | 36% | 33% | 28% |
+
+![Error rate by phenomenon](results/figures/error_categories.png)
+
+Hand labels of the 70 largest M3 errors (several labels per pair allowed): different action
+19%, different participant or attribute 19%, shared sentence frame with different content
+17% (typical of forum answers: "You should do it." / "You should prime it first."),
+paraphrase missed 17% (the only under-rated group), extra or missing information 11%,
+negation 10%, numbers 9%, antonyms 7% ("higher" / "lower"), questionable gold score 6%.
+
+Observations:
+- **M3's errors are over-ratings.** 90% of its errors score a pair too high. The over-rating
+  is in the middle of the scale: for gold 2–3, M3 predicts 3.08 on average and gets 45% of
+  pairs wrong. On near-paraphrases (gold 4–5) it has the fewest errors of all models (7%).
+  The cross-encoder's errors are balanced (119 over, 117 under). Its advantage is calibration
+  across the scale, not detecting paraphrases.
+- **Negation is hard for every model.** Pairs where one sentence is negated have an error
+  rate of 1.4–1.9× each model's base rate. Different numbers and one-word substitutions hurt
+  M3 most among the neural models (33% and 28%). The cross-encoder handles numbers best
+  (14%), since it compares the two sentences token by token in every layer.
+- **M3 sees the difference but under-weights it.** In M3's exact explanation, over 90% of
+  the content words that the two sentences do not share get a negative contribution, on
+  errors as much as on correct pairs. On over-rated errors these words cost only −0.42 points
+  in total, when the gold score asks for about 1.5 more. Because the score is a weighted
+  *average* of token matches, one decisive word (`never`, `lower`, `Ghana`) among many
+  well-matched words barely moves it. For "You should do it." / "You should never do it."
+  `never` gets the most negative contribution (−0.30), and the score is still 3.9 (gold 1.0).
+  This is the same mechanism as the PAWS failure: the explanation exposes an architectural
+  limit directly. A possible fix is a separate penalty for unmatched content words.
+- **Some reversals are not in any single word.** "It's not a good idea." vs "It's not just a
+  good idea, it's an excellent idea." (gold 1.0, M3 4.4): every word of the first sentence
+  has an exact match (alignment precision 0.89), and the reversal lives in the construction
+  "not just … excellent". The cross-encoder fails on it too (4.4).
+- **Errors are partly shared.** 117 pairs are wrong for all three neural models. Among the
+  largest errors about 6% have a gold score we find doubtful (e.g. "Three sheep on a dirt road
+  viewed from a passenger vehicle." / "… shot from a car." gold 2.2), a soft ceiling for any model.
+- **The rules are a rough first pass.** On the 70 hand-labelled pairs the negation rule
+  fires on 8 pairs, 5 of them confirmed by hand. The number rule fires on 15 but only 6 are
+  really about numbers (e.g. "both" vs "two"). The rule tags give rates over all 1,378 pairs.
+  The hand labels give the actual causes.
+
+Case studies (largest error of each phenomenon, M3's exact explanation and occlusion for
+all three models): `results/figures/explain_error_{negation,numbers,lexical_trap,paraphrase}.png`
+and the matching `m3_matrix_error_*.png`.
+
+![Negation case](results/figures/explain_error_negation.png)
+
 ## Demo
 
 *(todo, day 8)*: `streamlit run app.py`
@@ -466,10 +534,11 @@ sts-explain/
 │   ├── explain.py           # occlusion, LIME, Integrated Gradients, attention, M3 truth
 │   ├── explain_plots.py     # word-importance and alignment-matrix figures
 │   ├── explain_eval.py      # faithfulness (ERASER) and plausibility (e-SNLI)
+│   ├── error_analysis.py    # error tags, M3 explanation diagnostics, case studies
 │   └── report.py            # tuning, seeds, significance, robustness and ablation tables
 ├── notebooks/
 │   ├── exploration.ipynb
-│   └── analysis.ipynb       # (day 7)
+│   └── analysis.ipynb       # error analysis walk-through
 ├── configs/
 │   ├── config.yaml          # shared paths, seed, evaluation settings
 │   ├── baseline.yaml
@@ -478,6 +547,8 @@ sts-explain/
 │   ├── final_cross.yaml     # tuned M2, 3 seeds
 │   ├── explain.yaml         # day-4 explanation experiment
 │   ├── explain_eval.yaml    # day-5 faithfulness and plausibility
+│   ├── error_analysis.yaml  # day-7 error analysis
+│   ├── error_labels.yaml    # hand labels of the 70 largest M3 errors
 │   ├── tuning/              # learning-rate grids (dev set only)
 │   └── ablation/            # day-6 ablations and their explanation check
 ├── results/                 # metrics, significance tables, figures
