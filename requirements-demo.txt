@@ -1,0 +1,11 @@
+# Minimal, pinned dependencies of the Streamlit demo (used by the Dockerfile).
+# torch comes from the CPU-only index given in the Dockerfile.
+torch==2.15.0
+transformers==5.27.0
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.1.2
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.1
+pyyaml==6.0.4

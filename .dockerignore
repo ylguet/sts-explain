@@ -1,0 +1,9 @@
+# Whitelist: only the demo's code and the three seed-42 checkpoints go into the image.
+*
+!app.py
+!requirements-demo.txt
+!models/*.py
+!src/*.py
+!models/checkpoints/m3_minilm-s42/**
+!models/checkpoints/bi_minilm-s42/**
+!models/checkpoints/cross_distilroberta-s42/**

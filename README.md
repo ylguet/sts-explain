@@ -1,11 +1,12 @@
 # Explainable Semantic Textual Similarity
 
-> Status: **day 7 of 10.** Data pipeline, evaluation, non-neural baselines, the
+> Status: **day 8 of 10.** Data pipeline, evaluation, non-neural baselines, the
 > bi-/cross-encoders and the explainable alignment model (M3) are trained, tuned and
 > evaluated over 3 seeds; four post-hoc explanation methods are evaluated for
 > faithfulness (ERASER) and plausibility (e-SNLI); robustness is broken down on SICK and
 > PAWS; ablations and the final, multiple-comparison-corrected significance tests are done;
-> the errors are analysed by phenomenon, by hand and through M3's explanations.
+> the errors are analysed by phenomenon, by hand and through M3's explanations; a Streamlit
+> demo and a Docker image serve the three final models with their explanations.
 > Sections marked *(todo)* are filled in on later days.
 
 ## Overview
@@ -496,23 +497,53 @@ and the matching `m3_matrix_error_*.png`.
 
 ## Demo
 
-*(todo, day 8)*: `streamlit run app.py`
+```bash
+streamlit run app.py          # http://localhost:8501
+```
 
-Command-line scoring of one pair (used by the demo):
+Type two sentences (or pick an example: paraphrase, negation, word order, numbers, antonym,
+lexical trap, unrelated) and choose a model and an explanation method in the sidebar.
+
+- **Score and explanation:** the 0-5 score with the STS-B guideline wording, the inference
+  time, the number of parameters and the model size. Each word is coloured by its
+  importance: blue raises the similarity, red lowers it (hover for the value). A table lists
+  the most influential words. With M3 the page also shows the token alignment (best match,
+  cosine, soft match and IDF weight per token, alignment precision / recall) and the
+  interactive token-similarity heatmap.
+- **Compare models:** the same pair scored by the three models.
+- **About:** the main results and what to try.
+
+Methods: M3's exact explanation (M3 only), occlusion, LIME, Integrated Gradients and attention
+rollout. The sidebar repeats how each one did in the day-5 evaluation (attention rollout was
+worse than random on faithfulness). Inputs are validated (empty, no letters, over 1,000
+characters) and the error is shown instead of a score. Typical CPU times for a short pair: about
+20 ms per score; explanations 20-40 ms (M3 exact, occlusion), 60-130 ms (Integrated Gradients)
+and 0.2-0.5 s (LIME, slowest on the cross-encoder).
+
+The demo uses the seed-42 checkpoints of the final models (`models/checkpoints/*-s42`,
+not in git; `STS_CHECKPOINTS` points elsewhere). Logic that does not need Streamlit is in
+`src/demo.py`; `tests/test_demo.py` also runs the app headless with Streamlit's `AppTest`.
+
+Command-line scoring of one pair:
 
 ```bash
-python -m src.inference --model models/checkpoints/bi_minilm \
+python -m src.inference --model models/checkpoints/m3_minilm-s42 \
     --s1 "A man is playing a guitar." --s2 "Someone is playing an instrument."
 ```
 
 ## Docker
 
-*(todo, day 8)*
-
 ```bash
 docker build -t nlp-project .
-docker run -p 8501:8501 nlp-project
+docker run -p 8501:8501 nlp-project      # then open http://localhost:8501
 ```
+
+The image (`python:3.11-slim`, CPU-only PyTorch) contains only the demo: the code, the
+pinned `requirements-demo.txt` and the three seed-42 checkpoints (about 490 MB). A whitelist
+`.dockerignore` keeps data, results and the other checkpoints out. The checkpoints must exist
+locally before building, since they are not in git. The container runs as a non-root user,
+works offline (`HF_HUB_OFFLINE=1`; tokenizers are stored with the checkpoints) and has a
+health check on Streamlit's `/_stcore/health`.
 
 ## Project Structure
 
@@ -531,6 +562,7 @@ sts-explain/
 │   ├── training.py
 │   ├── evaluation.py        # metrics, bootstrap CIs, paired tests
 │   ├── inference.py         # load a checkpoint, validate input, score + timing
+│   ├── demo.py              # demo helpers: models offered, examples, word highlighting
 │   ├── explain.py           # occlusion, LIME, Integrated Gradients, attention, M3 truth
 │   ├── explain_plots.py     # word-importance and alignment-matrix figures
 │   ├── explain_eval.py      # faithfulness (ERASER) and plausibility (e-SNLI)
@@ -553,9 +585,10 @@ sts-explain/
 │   └── ablation/            # day-6 ablations and their explanation check
 ├── results/                 # metrics, significance tables, figures
 ├── tests/                   # pytest unit tests
-├── app.py                   # (day 8) Streamlit demo
-├── Dockerfile               # (day 8)
+├── app.py                   # Streamlit demo
+├── Dockerfile               # demo image (CPU)
 ├── requirements.txt
+├── requirements-demo.txt    # pinned, minimal dependencies of the image
 └── README.md
 ```
 
