@@ -73,13 +73,37 @@ c2.text_area("Sentence 2", key="s2", height=90, max_chars=1000)
 
 tab_explain, tab_compare, tab_about = st.tabs(["Score and explanation", "Compare models", "About"])
 
+# ---------------------------------------------------------------- about
+with tab_about:
+    st.markdown("""
+**Project:** semantic textual similarity with explanations (CentraleSupélec NLP).
+
+| Model | STS-B test (Pearson) | SICK | PAWS (ROC-AUC) |
+|---|---|---|---|
+| Bi-encoder, MiniLM | 0.860 | 0.839 | 0.603 |
+| Cross-encoder, DistilRoBERTa | 0.859 | 0.787 | 0.521 |
+| M3 alignment, MiniLM | 0.859 | 0.827 | 0.651 |
+
+Means over 3 seeds; the three models are statistically tied on STS-B test.
+
+**What to try:** the *Negation*, *Numbers* and *Lexical trap* examples. M3 marks the differing
+word in red but still gives a high score: its score is an average of word matches, so one
+decisive word is diluted (error analysis, day 7). *Word order* fools every model.
+
+Scores above 5 or below 0 are clipped. Inputs are limited to 1,000 characters.
+""")
+
+# ---------------------------------------------------------------- input check
+# The About tab is filled above, so it still shows when the input is invalid.
+try:
+    s1, s2 = validate_pair(st.session_state.s1, st.session_state.s2)
+except InvalidInputError as e:
+    tab_explain.warning(str(e))
+    tab_compare.warning(str(e))
+    st.stop()
+
 # ---------------------------------------------------------------- score + explanation
 with tab_explain:
-    try:
-        s1, s2 = validate_pair(st.session_state.s1, st.session_state.s2)
-    except InvalidInputError as e:
-        st.warning(str(e))
-        st.stop()
     model = get_model(ckpt(model_spec))
     pred = predict_pair(s1, s2, ckpt(model_spec))
 
@@ -143,23 +167,3 @@ with tab_compare:
                       margin={"l": 10, "r": 10, "t": 10, "b": 40})
     st.plotly_chart(fig, width="stretch")
     st.dataframe(rows, hide_index=True, width="stretch")
-
-# ---------------------------------------------------------------- about
-with tab_about:
-    st.markdown("""
-**Project:** semantic textual similarity with explanations (CentraleSupélec NLP).
-
-| Model | STS-B test (Pearson) | SICK | PAWS (ROC-AUC) |
-|---|---|---|---|
-| Bi-encoder, MiniLM | 0.860 | 0.839 | 0.603 |
-| Cross-encoder, DistilRoBERTa | 0.859 | 0.787 | 0.521 |
-| M3 alignment, MiniLM | 0.859 | 0.827 | 0.651 |
-
-Means over 3 seeds; the three models are statistically tied on STS-B test.
-
-**What to try:** the *Negation*, *Numbers* and *Lexical trap* examples. M3 marks the differing
-word in red but still gives a high score: its score is an average of word matches, so one
-decisive word is diluted (error analysis, day 7). *Word order* fools every model.
-
-Scores above 5 or below 0 are clipped. Inputs are limited to 1,000 characters.
-""")

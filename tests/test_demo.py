@@ -65,3 +65,5 @@ def test_app_runs_and_scores_the_default_pair() -> None:
     assert at.metric[0].label == "Similarity" and at.metric[0].value.endswith("/ 5")
     at.text_area(key="s1").set_value("   ").run()
     assert not at.exception and "Sentence 1 is empty." in [w.value for w in at.warning]
+    assert len(at.warning) == 2  # in the score tab and in the comparison tab
+    assert any("What to try" in m.value for m in at.markdown)  # the About tab still renders

@@ -11,3 +11,4 @@ data/processed/*
 !data/processed/.gitkeep
 models/checkpoints/
 results/*/predictions/
+presentation/demo_frames/

@@ -501,6 +501,9 @@ and the matching `m3_matrix_error_*.png`.
 streamlit run app.py          # http://localhost:8501
 ```
 
+A narrated walkthrough of the app (1:46) is in [`presentation/demo.mp4`](presentation/demo.mp4); it is
+recorded automatically by `presentation/record_demo.py` and `presentation/build_demo_video.py`.
+
 Type two sentences (or pick an example: paraphrase, negation, word order, numbers, antonym,
 lexical trap, unrelated) and choose a model and an explanation method in the sidebar.
 
@@ -587,7 +590,7 @@ sts-explain/
 ├── tests/                   # pytest unit tests
 ├── report/                  # report source: report.md, references.bib, style.css, build.sh
 ├── report.pdf               # technical report
-├── presentation/            # video plan: timing, demo steps, recording checklist
+├── presentation/            # demo video, its recording scripts, and the video plan
 ├── app.py                   # Streamlit demo
 ├── Dockerfile               # demo image (CPU)
 ├── requirements.txt
